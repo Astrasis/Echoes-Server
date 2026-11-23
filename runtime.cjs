@@ -1,4 +1,3 @@
-"use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -39,7 +38,7 @@ module.exports = __toCommonJS(index_exports);
 // src/server/http/routes.ts
 var import_node_crypto = require("node:crypto");
 
-// node_modules/zod/v4/classic/external.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -302,7 +301,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// node_modules/zod/v4/core/index.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -619,7 +618,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// node_modules/zod/v4/core/util.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -1475,7 +1474,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// node_modules/zod/v4/core/core.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -1597,7 +1596,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/errors.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -1789,7 +1788,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -1949,7 +1948,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// node_modules/zod/v4/core/regexes.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -2121,7 +2120,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// node_modules/zod/v4/core/checks.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -2597,7 +2596,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// node_modules/zod/v4/core/doc.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -2638,14 +2637,14 @@ ${content.join("\n")}
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 6
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -5087,7 +5086,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// node_modules/zod/v4/core/memoizer.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -5364,7 +5363,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// node_modules/zod/v4/locales/index.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -5432,7 +5431,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// node_modules/zod/v4/locales/ar.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -5544,7 +5543,7 @@ function ar_default() {
   };
 }
 
-// node_modules/zod/v4/locales/az.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -5655,7 +5654,7 @@ function az_default() {
   };
 }
 
-// node_modules/zod/v4/locales/be.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -5824,7 +5823,7 @@ function be_default() {
   };
 }
 
-// node_modules/zod/v4/locales/bg.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -5950,7 +5949,7 @@ function bg_default() {
   };
 }
 
-// node_modules/zod/v4/locales/bn.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -6064,7 +6063,7 @@ function bn_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ca.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -6178,7 +6177,7 @@ function ca_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ckb.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -6311,7 +6310,7 @@ function ckb_default() {
   };
 }
 
-// node_modules/zod/v4/locales/cs.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -6428,7 +6427,7 @@ function cs_default() {
   };
 }
 
-// node_modules/zod/v4/locales/da.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -6549,7 +6548,7 @@ function da_default() {
   };
 }
 
-// node_modules/zod/v4/locales/de.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -6663,7 +6662,7 @@ function de_default() {
   };
 }
 
-// node_modules/zod/v4/locales/el.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -6776,7 +6775,7 @@ function el_default() {
   };
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -6901,7 +6900,7 @@ function en_default() {
   };
 }
 
-// node_modules/zod/v4/locales/eo.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -7016,7 +7015,7 @@ function eo_default() {
   };
 }
 
-// node_modules/zod/v4/locales/es.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -7153,7 +7152,7 @@ function es_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fa.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -7273,7 +7272,7 @@ function fa_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fi.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -7391,7 +7390,7 @@ function fi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fr.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -7521,7 +7520,7 @@ function fr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fr-CA.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -7634,7 +7633,7 @@ function fr_CA_default() {
   };
 }
 
-// node_modules/zod/v4/locales/gu.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -7748,7 +7747,7 @@ function gu_default() {
   };
 }
 
-// node_modules/zod/v4/locales/he.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -7950,7 +7949,7 @@ function he_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hi.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -8062,7 +8061,7 @@ function hi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hr.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -8189,7 +8188,7 @@ function hr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hu.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -8303,7 +8302,7 @@ function hu_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hy.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -8462,7 +8461,7 @@ function hy_default() {
   };
 }
 
-// node_modules/zod/v4/locales/id.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -8574,7 +8573,7 @@ function id_default() {
   };
 }
 
-// node_modules/zod/v4/locales/is.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -8689,7 +8688,7 @@ function is_default() {
   };
 }
 
-// node_modules/zod/v4/locales/it.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -8803,7 +8802,7 @@ function it_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ja.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -8916,7 +8915,7 @@ function ja_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ka.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -9034,7 +9033,7 @@ function ka_default() {
   };
 }
 
-// node_modules/zod/v4/locales/km.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -9150,12 +9149,12 @@ function km_default() {
   };
 }
 
-// node_modules/zod/v4/locales/kh.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// node_modules/zod/v4/locales/kn.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -9271,7 +9270,7 @@ function kn_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ko.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -9388,7 +9387,7 @@ function ko_default() {
   };
 }
 
-// node_modules/zod/v4/locales/lt.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -9596,7 +9595,7 @@ function lt_default() {
   };
 }
 
-// node_modules/zod/v4/locales/mk.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -9711,7 +9710,7 @@ function mk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ms.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -9824,7 +9823,7 @@ function ms_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ne.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -9936,7 +9935,7 @@ function ne_default() {
   };
 }
 
-// node_modules/zod/v4/locales/nl.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -10052,7 +10051,7 @@ function nl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/nn.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -10166,7 +10165,7 @@ function nn_default() {
   };
 }
 
-// node_modules/zod/v4/locales/no.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -10280,7 +10279,7 @@ function no_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ota.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -10395,7 +10394,7 @@ function ota_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ps.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -10515,7 +10514,7 @@ function ps_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pl.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -10630,7 +10629,7 @@ function pl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pt.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -10774,7 +10773,7 @@ function pt_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pt-BR.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -10919,7 +10918,7 @@ function pt_BR_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ro.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -11042,7 +11041,7 @@ function ro_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ru.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -11211,7 +11210,7 @@ function ru_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sk.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -11328,7 +11327,7 @@ function sk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sl.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -11443,7 +11442,7 @@ function sl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sv.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -11559,7 +11558,7 @@ function sv_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ta.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -11675,7 +11674,7 @@ function ta_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tg.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -11792,7 +11791,7 @@ function tg_default() {
   };
 }
 
-// node_modules/zod/v4/locales/th.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -11908,7 +11907,7 @@ function th_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tk.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -12016,7 +12015,7 @@ function tk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tr.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -12127,7 +12126,7 @@ function tr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/uk.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -12241,12 +12240,12 @@ function uk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ua.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// node_modules/zod/v4/locales/ur.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -12362,7 +12361,7 @@ function ur_default() {
   };
 }
 
-// node_modules/zod/v4/locales/uz.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -12476,7 +12475,7 @@ function uz_default() {
   };
 }
 
-// node_modules/zod/v4/locales/vi.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -12590,7 +12589,7 @@ function vi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/zh-CN.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -12705,7 +12704,7 @@ function zh_CN_default() {
   };
 }
 
-// node_modules/zod/v4/locales/zh-TW.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -12818,7 +12817,7 @@ function zh_TW_default() {
   };
 }
 
-// node_modules/zod/v4/locales/yo.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -12931,7 +12930,7 @@ function yo_default() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -12981,7 +12980,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// node_modules/zod/v4/core/compile.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/compile.js
 var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -14591,7 +14590,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// node_modules/zod/v4/core/api.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -15650,7 +15649,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -16180,7 +16179,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -16928,7 +16927,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// node_modules/zod/v4/core/json-schema-generator.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -17006,10 +17005,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// node_modules/zod/v4/core/json-schema.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -17190,7 +17189,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// node_modules/zod/v4/classic/checks.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -17225,7 +17224,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// node_modules/zod/v4/classic/errors.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -17271,7 +17270,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -17285,7 +17284,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -18750,7 +18749,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/zod/v4/classic/compat.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -18776,7 +18775,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// node_modules/zod/v4/classic/iso.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -18801,7 +18800,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/zod/v4/classic/from-json-schema.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -19534,7 +19533,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/zod/v4/core/visit.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/core/visit.js
 var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -19689,7 +19688,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// node_modules/zod/v4/classic/deep-partial.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -19701,7 +19700,7 @@ function deepPartial(schema) {
   });
 }
 
-// node_modules/zod/v4/classic/in-out.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -19731,7 +19730,7 @@ function output(schema) {
   });
 }
 
-// node_modules/zod/v4/classic/coerce.js
+// ../../../../Documents/Code/Echoes/node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -20130,6 +20129,9 @@ var creativePreferencesSchema = external_exports.object({
     ctx.addIssue({ code: "custom", path: ["rules"], message: "\u521B\u4F5C\u504F\u597D ID \u4E0D\u5F97\u91CD\u590D\u3002" });
 });
 
+// package.json
+var echoesApiProtocolVersion = 3;
+
 // src/shared/domain.ts
 var MEMORY_COLUMN_TYPES = [
   "text",
@@ -20201,7 +20203,7 @@ var JOB_STATUSES = [
   "cancelled",
   "ambiguous"
 ];
-var API_PROTOCOL_VERSION = 3;
+var API_PROTOCOL_VERSION = echoesApiProtocolVersion;
 var REPAIR_KINDS = [
   "credential_permissions",
   "settings_format",
@@ -20973,7 +20975,8 @@ var retrievalRebuildRequestSchema = external_exports.object({
   failoverPolicy: failoverPolicySchema.default("confirm_ambiguous"),
   embeddingGroup: embeddingEndpointGroupSchema,
   embeddingBatchSize: external_exports.number().int().min(1).max(100).default(10),
-  resumeAfterEndpointId: identifierSchema.optional()
+  resumeAfterEndpointId: identifierSchema.optional(),
+  continuationToken: external_exports.string().regex(/^[a-f0-9]{64}$/).optional()
 });
 var retrievalQueryPresetBase = {
   id: identifierSchema,
@@ -21337,6 +21340,7 @@ var restorePlanSchema = external_exports.object({
   targetChatId: external_exports.string().trim().min(1).max(240),
   targetWorldbookName: external_exports.string().trim().min(1).max(500),
   targetTranscriptFingerprint: external_exports.string().regex(/^[a-f0-9]{64}$/),
+  targetWorldbookFingerprint: external_exports.string().regex(/^[a-f0-9]{64}$/),
   restoreGlobalSettings: external_exports.boolean(),
   mappedMessages: external_exports.array(external_exports.object({
     sourceStableId: external_exports.string().max(240),
@@ -21556,7 +21560,7 @@ var TaskBudget = class {
 };
 
 // src/shared/build-info.ts
-var ECHOES_BUILD_INFO = { appVersion: "4.2.4", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
+var ECHOES_BUILD_INFO = { appVersion: "4.2.5", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
 var ECHOES_SERVER_BUILD_INFO = ECHOES_BUILD_INFO;
 function protocolCompatible(value) {
   return value === void 0 || value === API_PROTOCOL_VERSION;
@@ -22102,6 +22106,21 @@ var nodePersistenceAdapter = {
     }
   }
 };
+var LEGACY_QUEUED_MESSAGE = "An older server may have sent this queued request. Check provider logs and billing before retrying.";
+var UNSENT_RESTART_MESSAGE = "The server restarted before the queued request was sent.";
+var ACTIVE_RESTART_MESSAGE = "The server restarted while the provider request was active. Check provider logs and billing before retrying.";
+var COMPLETED_RESTART_MESSAGE = "The provider completed, but Echoes intentionally does not persist memory operation results. Review provider billing before running the request again.";
+var UNSENT_PERSISTENCE_ERROR = {
+  code: "JOB_PERSISTENCE_UNAVAILABLE_BEFORE_START",
+  message: "The job could not be recorded. No provider request was sent. Repair job persistence before retrying.",
+  retryable: true
+};
+var ambiguousProviderOutcomes = /* @__PURE__ */ new WeakMap();
+function recordAmbiguousProviderOutcome(signal, message) {
+  if (!ambiguousProviderOutcomes.has(signal)) {
+    ambiguousProviderOutcomes.set(signal, new AmbiguousJobError(message));
+  }
+}
 function summarizeJobResult(result) {
   if (!result || typeof result !== "object" || Array.isArray(result)) return {};
   const value = result;
@@ -22153,20 +22172,36 @@ function durableJobMessage(status) {
       return "Failed";
   }
 }
-function durableErrorMessage(error62) {
-  return error62.code.startsWith("PROVIDER_") || error62.code === "AMBIGUOUS_PROVIDER_OUTCOME" ? "The provider request did not complete successfully." : "The job did not complete successfully.";
+function durableErrorMessage(job, error62) {
+  switch (error62.code) {
+    case "SERVER_RESTARTED_WITH_UNCERTAIN_DISPATCH":
+      return LEGACY_QUEUED_MESSAGE;
+    case "SERVER_RESTARTED_BEFORE_START":
+      return UNSENT_RESTART_MESSAGE;
+    case "SERVER_RESTARTED_DURING_PROVIDER_CALL":
+      return ACTIVE_RESTART_MESSAGE;
+    case "SERVER_RESTARTED_AFTER_COMPLETION":
+      return COMPLETED_RESTART_MESSAGE;
+    case UNSENT_PERSISTENCE_ERROR.code:
+      return UNSENT_PERSISTENCE_ERROR.message;
+  }
+  if (job.status === "ambiguous") {
+    return "The provider may have completed and billed the request. Check provider logs and billing before retrying.";
+  }
+  return error62.code.startsWith("PROVIDER_") ? "The provider request did not complete successfully." : "The job did not complete successfully.";
 }
 var JobManager = class {
   jobs = /* @__PURE__ */ new Map();
   controllers = /* @__PURE__ */ new Map();
   dedupeJobs = /* @__PURE__ */ new Map();
   finalizingJobs = /* @__PURE__ */ new Set();
+  dispatchedJobs = /* @__PURE__ */ new Set();
   queues = {
     background: [],
     interactive: [],
     status: []
   };
-  filePath;
+  persistenceTarget;
   persistence;
   onPersistenceError;
   concurrency;
@@ -22179,7 +22214,7 @@ var JobManager = class {
   initializePromise = null;
   writeChain = Promise.resolve();
   constructor(options = {}) {
-    this.filePath = options.filePath;
+    this.persistenceTarget = options.filePath ? { filePath: options.filePath, degraded: false } : void 0;
     this.persistence = options.persistence ?? nodePersistenceAdapter;
     this.onPersistenceError = options.onPersistenceError;
     this.concurrency = {
@@ -22228,6 +22263,8 @@ var JobManager = class {
       updatedAt: now
     };
     const controller = new AbortController();
+    const persistenceTarget = this.persistenceTarget;
+    const allowDegradedDispatch = persistenceTarget?.degraded === true && (type === "system-diagnostics" || type === "system-repair");
     this.jobs.set(job.id, job);
     this.controllers.set(job.id, controller);
     if (options.dedupeKey) this.dedupeJobs.set(options.dedupeKey, job.id);
@@ -22238,6 +22275,8 @@ var JobManager = class {
       task,
       controller,
       lane,
+      ...persistenceTarget ? { persistenceTarget } : {},
+      allowDegradedDispatch,
       ...options.dedupeKey ? { dedupeKey: options.dedupeKey } : {}
     });
     this.drain(lane);
@@ -22272,12 +22311,14 @@ var JobManager = class {
     await this.initialize();
     const job = this.jobs.get(jobId);
     if (!job || !["queued", "running"].includes(job.status)) return false;
-    this.controllers.get(jobId)?.abort(new Error("Cancelled by user."));
-    this.update(jobId, {
-      status: "cancelled",
-      message: "Cancelled",
-      progress: job.progress
-    });
+    const controller = this.controllers.get(jobId);
+    if (controller?.signal.aborted) return false;
+    controller?.abort(new Error("Cancelled by user."));
+    if (this.dispatchedJobs.has(jobId)) {
+      this.update(jobId, { message: "Cancelling" });
+    } else {
+      this.update(jobId, { status: "cancelled", message: "Cancelled" });
+    }
     await this.persistOrDegrade();
     return true;
   }
@@ -22299,66 +22340,80 @@ var JobManager = class {
     await this.writeChain;
   }
   async attachPersistence(filePath) {
-    await this.flush();
-    const previousFilePath = this.filePath;
-    this.filePath = filePath;
-    try {
-      await this.persistence.prepare(filePath);
-      await this.persist();
-    } catch (error62) {
-      this.filePath = previousFilePath;
-      this.reportPersistenceError(error62);
-      throw error62;
-    }
+    await this.serializeWrite(async () => {
+      try {
+        await this.persistence.prepare(filePath);
+        await this.writeSnapshot(filePath);
+        if (this.persistenceTarget && !this.persistenceTarget.degraded) {
+          this.persistenceTarget.filePath = filePath;
+        } else {
+          this.persistenceTarget = { filePath, degraded: false };
+        }
+      } catch (error62) {
+        this.reportPersistenceError(error62);
+        throw error62;
+      }
+    });
   }
   async load() {
-    if (!this.filePath) return;
-    await this.persistence.prepare(this.filePath);
+    const target = this.persistenceTarget;
+    if (!target) return;
     try {
-      const raw = await this.persistence.read(this.filePath);
-      const parsed = JSON.parse(raw);
-      if (parsed.formatVersion !== 1 || !Array.isArray(parsed.jobs)) {
-        throw new Error("Unsupported job database format.");
-      }
-      for (const record2 of parsed.jobs) {
-        if (!record2 || typeof record2.id !== "string" || typeof record2.status !== "string") {
-          throw new Error("Invalid job database record.");
-        }
-        const job = structuredClone(record2);
-        if (job.status === "running") {
-          job.status = "ambiguous";
-          job.message = "Server restarted during provider call";
-          job.error = {
-            code: "SERVER_RESTARTED_DURING_PROVIDER_CALL",
-            message: "The server restarted while the provider request was active. Check provider logs and billing before retrying.",
-            retryable: false
-          };
-          job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-        } else if (job.status === "queued") {
-          job.status = "failed";
-          job.message = "Server restarted before job start";
-          job.error = {
-            code: "SERVER_RESTARTED_BEFORE_START",
-            message: "The server restarted before the queued request was sent.",
-            retryable: true
-          };
-          job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-        } else if (job.status === "succeeded" && job.result === void 0) {
-          job.status = "failed";
-          job.message = "Completed result expired after server restart";
-          job.error = {
-            code: "SERVER_RESTARTED_AFTER_COMPLETION",
-            message: "The provider completed, but Echoes intentionally does not persist memory operation results. Run extraction again after reviewing provider billing.",
-            retryable: true
-          };
-          job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-        }
-        this.jobs.set(job.id, job);
-      }
-      await this.persist();
+      await this.persistence.prepare(target.filePath);
+      const raw = await this.persistence.read(target.filePath).catch((error62) => {
+        if (error62.code === "ENOENT") return void 0;
+        throw error62;
+      });
+      if (raw !== void 0) this.restoreSnapshot(raw);
     } catch (error62) {
-      if (error62.code !== "ENOENT") throw error62;
-      await this.persist();
+      target.degraded = true;
+      this.reportPersistenceError(error62);
+      return;
+    }
+    await this.persistOrDegrade();
+  }
+  restoreSnapshot(raw) {
+    const parsed = JSON.parse(raw);
+    if (parsed.formatVersion !== 1 || !Array.isArray(parsed.jobs)) {
+      throw new Error("Unsupported job database format.");
+    }
+    for (const record2 of parsed.jobs) {
+      if (!record2 || typeof record2.id !== "string" || typeof record2.status !== "string") {
+        throw new Error("Invalid job database record.");
+      }
+    }
+    const guardedQueue = parsed.queuedRequiresRunningCheckpoint === true;
+    for (const job of parsed.jobs) {
+      if (job.status === "running") {
+        job.status = "ambiguous";
+        job.message = "Server restarted during provider call";
+        job.error = { code: "SERVER_RESTARTED_DURING_PROVIDER_CALL", message: ACTIVE_RESTART_MESSAGE, retryable: false };
+        job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      } else if (!guardedQueue && (job.status === "queued" || job.status === "failed" && job.error?.code === "SERVER_RESTARTED_BEFORE_START")) {
+        job.status = "ambiguous";
+        job.message = "Provider outcome is ambiguous";
+        job.error = {
+          code: "SERVER_RESTARTED_WITH_UNCERTAIN_DISPATCH",
+          message: LEGACY_QUEUED_MESSAGE,
+          retryable: false
+        };
+        job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      } else if (job.status === "queued") {
+        job.status = "failed";
+        job.message = "Server restarted before job start";
+        job.error = { code: "SERVER_RESTARTED_BEFORE_START", message: UNSENT_RESTART_MESSAGE, retryable: true };
+        job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      } else if (job.status === "succeeded" && job.result === void 0) {
+        job.status = "failed";
+        job.message = "Completed result expired after server restart";
+        job.error = {
+          code: "SERVER_RESTARTED_AFTER_COMPLETION",
+          message: COMPLETED_RESTART_MESSAGE,
+          retryable: false
+        };
+        job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      }
+      this.jobs.set(job.id, job);
     }
   }
   drain(lane) {
@@ -22406,7 +22461,19 @@ var JobManager = class {
       new TaskBudgetExceededError("\u4EFB\u52A1\u65F6\u95F4\u9884\u7B97\u5DF2\u8017\u5C3D\uFF1B\u5DF2\u53D1\u9001\u7684\u8BF7\u6C42\u4ECD\u53EF\u80FD\u88AB\u4F9B\u5E94\u5546\u8BA1\u8D39\u3002")
     ), budget.config.maxDurationMs) : void 0;
     try {
-      await this.persistOrDegrade();
+      const checkpointWritten = await this.persistOrDegrade();
+      queued.controller.signal.throwIfAborted();
+      if (!queued.allowDegradedDispatch && (!checkpointWritten || queued.persistenceTarget?.degraded)) {
+        this.finalizingJobs.add(queued.jobId);
+        this.update(queued.jobId, {
+          status: "failed",
+          progress: 0,
+          message: "Job was not sent",
+          error: UNSENT_PERSISTENCE_ERROR
+        });
+        return;
+      }
+      this.dispatchedJobs.add(queued.jobId);
       const result = await activeTaskBudget.run(budget, () => queued.task({
         jobId: queued.jobId,
         signal: queued.controller.signal,
@@ -22429,9 +22496,14 @@ var JobManager = class {
         result
       });
     } catch (error62) {
-      if (this.jobs.get(queued.jobId)?.status === "cancelled") return;
-      const cause = queued.controller.signal.reason instanceof TaskBudgetExceededError ? queued.controller.signal.reason : error62;
+      const signal = queued.controller.signal;
+      const ambiguity = signal.aborted ? ambiguousProviderOutcomes.get(signal) : void 0;
+      const cause = this.classifyError(error62).ambiguous ? error62 : ambiguity ?? (signal.reason instanceof TaskBudgetExceededError ? signal.reason : error62);
       const classified = this.classifyError(cause);
+      if (!classified.ambiguous && signal.aborted && !(signal.reason instanceof TaskBudgetExceededError)) {
+        this.update(queued.jobId, { status: "cancelled", message: "Cancelled" });
+        return;
+      }
       this.finalizingJobs.add(queued.jobId);
       this.update(queued.jobId, {
         status: classified.ambiguous ? "ambiguous" : "failed",
@@ -22444,6 +22516,7 @@ var JobManager = class {
       });
     } finally {
       if (timer) clearTimeout(timer);
+      this.dispatchedJobs.delete(queued.jobId);
       this.controllers.delete(queued.jobId);
       try {
         await this.persistOrDegrade();
@@ -22459,6 +22532,9 @@ var JobManager = class {
     const details = error62;
     const statusCode = typeof details?.status === "number" ? details.status : null;
     const suppliedCode = typeof details?.code === "string" && /^[A-Z0-9_]{1,100}$/.test(details.code) ? details.code : null;
+    if (suppliedCode === "AMBIGUOUS_PROVIDER_OUTCOME") {
+      return { ambiguous: true, code: suppliedCode, retryable: false };
+    }
     return {
       ambiguous: false,
       code: suppliedCode ? suppliedCode : statusCode ? `PROVIDER_HTTP_${statusCode}` : "JOB_FAILED",
@@ -22474,29 +22550,38 @@ var JobManager = class {
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     });
   }
-  persist() {
-    if (!this.filePath) return Promise.resolve();
-    const filePath = this.filePath;
+  serializeWrite(write) {
+    const operation = this.writeChain.then(write);
+    this.writeChain = operation.then(() => void 0, () => void 0);
+    return operation;
+  }
+  writeSnapshot(filePath) {
     const snapshot = {
       formatVersion: 1,
+      queuedRequiresRunningCheckpoint: true,
       jobs: [...this.jobs.values()].map((job) => {
         const { result: _memoryResult, ...persisted } = structuredClone(job);
         persisted.message = durableJobMessage(persisted.status);
-        if (persisted.error) persisted.error.message = durableErrorMessage(persisted.error);
+        if (persisted.error) persisted.error.message = durableErrorMessage(job, persisted.error);
         return persisted;
       })
     };
-    const operation = this.writeChain.then(() => this.persistence.writeAtomically(filePath, JSON.stringify(snapshot, null, 2)));
-    this.writeChain = operation.catch(() => void 0);
-    return operation;
+    return this.persistence.writeAtomically(filePath, JSON.stringify(snapshot, null, 2));
   }
-  async persistOrDegrade() {
-    try {
-      await this.persist();
-    } catch (error62) {
-      this.filePath = void 0;
-      this.reportPersistenceError(error62);
-    }
+  persistOrDegrade() {
+    return this.serializeWrite(async () => {
+      const target = this.persistenceTarget;
+      if (!target) return true;
+      if (target.degraded) return false;
+      try {
+        await this.writeSnapshot(target.filePath);
+        return true;
+      } catch (error62) {
+        target.degraded = true;
+        this.reportPersistenceError(error62);
+        return false;
+      }
+    });
   }
   reportPersistenceError(error62) {
     const normalized = error62 instanceof Error ? error62 : new Error(String(error62));
@@ -22562,8 +22647,12 @@ async function runEndpointChain(options) {
   if (endpoints.length === 0) {
     return { state: "failed", attempts, message: "No enabled provider endpoint is available." };
   }
+  let ambiguousAttempt;
   for (const [index, endpoint] of endpoints.entries()) {
-    if (options.signal?.aborted) throw options.signal.reason ?? new Error("Cancelled.");
+    if (options.signal?.aborted) {
+      if (ambiguousAttempt) break;
+      throw options.signal.reason ?? new Error("Cancelled.");
+    }
     if (options.health?.isOpen(endpoint.id)) {
       attempts.push({
         endpointId: endpoint.id,
@@ -22577,6 +22666,7 @@ async function runEndpointChain(options) {
     const startedAt = Date.now();
     try {
       const runtimeEndpoint = options.resolveEndpoint ? await options.resolveEndpoint(endpoint) : endpoint;
+      options.signal?.throwIfAborted();
       const value = await options.invoke(runtimeEndpoint);
       options.health?.succeed(endpoint.id);
       attempts.push({
@@ -22587,22 +22677,27 @@ async function runEndpointChain(options) {
       });
       return { state: "succeeded", value, attempts };
     } catch (rawError) {
-      if (options.signal?.aborted) throw options.signal.reason ?? rawError;
-      if (rawError instanceof TaskBudgetExceededError) throw rawError;
       const error62 = providerError(rawError);
       const ambiguous = error62.options.ambiguous;
-      attempts.push({
+      if (!ambiguous && (options.signal?.aborted || rawError instanceof TaskBudgetExceededError)) {
+        if (ambiguousAttempt) break;
+        throw options.signal?.aborted ? options.signal.reason ?? rawError : rawError;
+      }
+      const attempt = {
         endpointId: endpoint.id,
         endpointName: endpoint.name,
         outcome: ambiguous ? "ambiguous_failure" : "definitive_failure",
         durationMs: Date.now() - startedAt,
         ...error62.options.status ? { status: error62.options.status } : {},
         message: error62.message
-      });
+      };
+      attempts.push(attempt);
       if (!ambiguous) {
         options.health?.fail(endpoint.id);
         continue;
       }
+      ambiguousAttempt ??= attempt;
+      if (options.signal) recordAmbiguousProviderOutcome(options.signal, error62.message);
       if (options.policy === "always") continue;
       const nextEndpoint = endpoints[index + 1];
       if (options.policy === "confirm_ambiguous") {
@@ -22623,11 +22718,17 @@ async function runEndpointChain(options) {
       return { state: "ambiguous", attempts, message: error62.message };
     }
   }
-  const last = attempts.at(-1);
+  if (ambiguousAttempt) {
+    return {
+      state: "ambiguous",
+      attempts,
+      message: `The provider may have completed and billed the request. ${ambiguousAttempt.message ?? ""}`.trim()
+    };
+  }
   return {
-    state: last?.outcome === "ambiguous_failure" ? "ambiguous" : "failed",
+    state: "failed",
     attempts,
-    message: last?.message ?? "All enabled provider endpoints failed."
+    message: attempts.at(-1)?.message ?? "All enabled provider endpoints failed."
   };
 }
 
@@ -23251,8 +23352,18 @@ function branch(state, durationMs = 0, message) {
     ...message ? { message } : {}
   };
 }
+function rebuildBatchFingerprint(documents) {
+  return (0, import_node_crypto3.createHash)("sha256").update(JSON.stringify(documents.map((document) => [
+    document.documentId,
+    document.collectionId,
+    document.sourceType,
+    document.sourceId,
+    document.contentHash
+  ]))).digest("hex");
+}
 var CONTINUATION_TTL_MS = 10 * 6e4;
 var MAX_QUERY_CONTINUATIONS = 128;
+var MAX_REBUILD_CONTINUATIONS = 128;
 function budgetFallback(error62) {
   if (!(error62 instanceof TaskBudgetExceededError)) throw error62;
   return { state: "failed", attempts: [], message: error62.message };
@@ -23267,6 +23378,8 @@ var RetrievalService = class {
   embeddingHealth = new EndpointHealthRegistry();
   rerankHealth = new EndpointHealthRegistry();
   queryContinuations = /* @__PURE__ */ new Map();
+  // Each authenticated user runtime owns a separate retrieval service and token map.
+  rebuildContinuations = /* @__PURE__ */ new Map();
   async listCollectionStats() {
     const collections = await this.store.listCollections();
     return Promise.all(collections.map((collection) => this.store.collectionStats(collection)));
@@ -23404,15 +23517,25 @@ var RetrievalService = class {
     };
   }
   async rebuild(options, context) {
-    await this.assertCollectionCompatibility(options.collectionIds, options.embeddingGroup);
-    context.report(0.02, "Checking vector identity and completeness");
-    await this.store.reconcileVectorState(options.collectionIds, context.signal);
-    const stats = await this.listCollectionStats();
-    const selectedStats = stats.filter((item) => options.collectionIds.includes(item.collection.id));
-    const total = selectedStats.reduce(
-      (sum, item) => sum + (options.onlyUnready ? item.pending + item.failed + item.ambiguous : item.documents),
-      0
-    );
+    const collections = await this.assertCollectionCompatibility(options.collectionIds, options.embeddingGroup);
+    const embeddingBatchSize = Math.max(1, Math.min(100, options.embeddingBatchSize ?? 10));
+    const requestFingerprint = (0, import_node_crypto3.createHash)("sha256").update(JSON.stringify({
+      collections: collections.map(({ id, createdAt }) => [id, createdAt]).sort(([left], [right]) => left.localeCompare(right)),
+      embeddingGroup: options.embeddingGroup,
+      failoverPolicy: options.failoverPolicy,
+      embeddingBatchSize,
+      onlyUnready: options.onlyUnready === true
+    })).digest("hex");
+    const continuation = options.continuationToken ? this.takeRebuildContinuation(options.continuationToken, requestFingerprint, options.resumeAfterEndpointId) : void 0;
+    if (!continuation) {
+      context.report(0.02, "Checking vector identity and completeness");
+      await this.store.reconcileVectorState(options.collectionIds, context.signal);
+    }
+    let afterDocumentId = continuation?.afterDocumentId;
+    const startAfterEndpointId = continuation?.startAfterEndpointId ?? options.resumeAfterEndpointId;
+    let retry = continuation?.retry;
+    const states = options.onlyUnready ? ["pending", "failed", "ambiguous"] : [];
+    const total = await this.store.countDocuments(options.collectionIds, [...states], afterDocumentId);
     const summary = {
       created: 0,
       updated: 0,
@@ -23423,32 +23546,42 @@ var RetrievalService = class {
       ambiguous: 0,
       attempts: []
     };
-    let processed = 0;
-    const states = options.onlyUnready ? ["pending", "failed", "ambiguous"] : [];
-    const embeddingBatchSize = Math.max(1, Math.min(100, options.embeddingBatchSize ?? 10));
+    const changedBatch = () => Object.assign(new Error("The ambiguous rebuild batch changed; start a new index job."), { statusCode: 409 });
+    if (retry && total === 0) throw changedBatch();
+    let pause;
     for await (const documents of this.store.documentBatches(
       options.collectionIds,
       embeddingBatchSize,
-      [...states]
+      [...states],
+      afterDocumentId
     )) {
-      if (context.signal.aborted) throw context.signal.reason ?? new Error("Cancelled.");
+      context.signal.throwIfAborted();
+      if (retry && rebuildBatchFingerprint(documents) !== retry.batchFingerprint) throw changedBatch();
+      const processed = summary.vectorized;
       context.report(total === 0 ? 0.9 : Math.min(0.9, processed / total), `Embedding ${processed}/${total}`);
-      const result = await runEndpointChain({
-        provider: "embedding",
-        endpoints: options.embeddingGroup.endpoints,
-        policy: options.failoverPolicy,
-        resumeAfterEndpointId: options.resumeAfterEndpointId,
-        health: this.embeddingHealth,
-        signal: context.signal,
-        resolveEndpoint: this.resolveEndpoint,
-        invoke: (endpoint) => requestEmbeddings({
-          endpoint,
-          texts: documents.map((document) => document.text),
-          expectedDimensions: options.embeddingGroup.dimensions,
-          requestedDimensions: options.embeddingGroup.requestDimensions === false ? void 0 : options.embeddingGroup.dimensions,
-          signal: context.signal
-        })
-      });
+      let result;
+      try {
+        result = await runEndpointChain({
+          provider: "embedding",
+          endpoints: options.embeddingGroup.endpoints,
+          policy: options.failoverPolicy,
+          resumeAfterEndpointId: retry?.afterEndpointId ?? startAfterEndpointId,
+          health: this.embeddingHealth,
+          signal: context.signal,
+          resolveEndpoint: this.resolveEndpoint,
+          invoke: (endpoint) => requestEmbeddings({
+            endpoint,
+            texts: documents.map((document) => document.text),
+            expectedDimensions: options.embeddingGroup.dimensions,
+            requestedDimensions: options.embeddingGroup.requestDimensions === false ? void 0 : options.embeddingGroup.dimensions,
+            signal: context.signal
+          })
+        });
+      } catch (error62) {
+        if (context.signal.aborted || !(error62 instanceof TaskBudgetExceededError)) throw error62;
+        pause = { reason: "budget", message: error62.message };
+        break;
+      }
       summary.attempts.push(...result.attempts.slice(-10));
       const ids = documents.map((document) => document.documentId);
       if (result.state === "succeeded" && result.value) {
@@ -23461,7 +23594,8 @@ var RetrievalService = class {
         await this.store.markVectorState(ids, "ready");
         summary.vectorized += ids.length;
         summary.pending -= ids.length;
-        processed += ids.length;
+        afterDocumentId = ids.at(-1);
+        retry = void 0;
         continue;
       }
       const state = result.state === "ambiguous" ? "ambiguous" : "failed";
@@ -23469,11 +23603,53 @@ var RetrievalService = class {
       summary.pending -= ids.length;
       if (state === "ambiguous") summary.ambiguous += ids.length;
       else summary.failed += ids.length;
-      if (result.decisionRequired) summary.decisionRequired = result.decisionRequired;
+      if (result.decisionRequired) {
+        summary.decisionRequired = result.decisionRequired;
+        if (result.decisionRequired.nextEndpointId) {
+          retry = {
+            afterEndpointId: result.decisionRequired.failedEndpointId,
+            batchFingerprint: rebuildBatchFingerprint(documents)
+          };
+          pause = { reason: "ambiguous", message: result.decisionRequired.message };
+        }
+      }
       break;
     }
     await this.store.optimize();
+    if (pause) {
+      summary.continuation = this.saveRebuildContinuation(pause, {
+        requestFingerprint,
+        afterDocumentId,
+        startAfterEndpointId,
+        retry
+      });
+    }
     return summary;
+  }
+  takeRebuildContinuation(token, requestFingerprint, resumeAfterEndpointId) {
+    const snapshot = this.rebuildContinuations.get(token);
+    if (!snapshot || snapshot.expiresAt <= Date.now()) {
+      this.rebuildContinuations.delete(token);
+      throw Object.assign(new Error("The index continuation has expired or was already used."), { statusCode: 410 });
+    }
+    if (snapshot.requestFingerprint !== requestFingerprint || resumeAfterEndpointId !== void 0) {
+      throw Object.assign(new Error("The index continuation does not match this rebuild request."), { statusCode: 409 });
+    }
+    this.rebuildContinuations.delete(token);
+    return snapshot;
+  }
+  saveRebuildContinuation(pause, snapshot) {
+    const now = Date.now();
+    for (const [token2, saved] of this.rebuildContinuations) {
+      if (saved.expiresAt <= now) this.rebuildContinuations.delete(token2);
+    }
+    while (this.rebuildContinuations.size >= MAX_REBUILD_CONTINUATIONS) {
+      this.rebuildContinuations.delete(this.rebuildContinuations.keys().next().value);
+    }
+    const token = (0, import_node_crypto3.randomBytes)(32).toString("hex");
+    const expiresAt = now + CONTINUATION_TTL_MS;
+    this.rebuildContinuations.set(token, { ...snapshot, expiresAt });
+    return { ...pause, token, expiresAt: new Date(expiresAt).toISOString() };
   }
   async query(request, context) {
     const vectorCollectionIds = request.vectorCollectionIds ?? request.collectionIds;
@@ -23879,7 +24055,7 @@ var RetrievalService = class {
   }
   async assertCollectionCompatibility(collectionIds, group) {
     const collections = await this.assertCollectionsExist(collectionIds);
-    if (!group) return;
+    if (!group) return collections;
     const mismatch = collections.find((collection) => collection.embeddingSpaceId !== group.embeddingSpaceId || collection.dimensions !== group.dimensions);
     if (mismatch) {
       throw Object.assign(
@@ -23887,6 +24063,7 @@ var RetrievalService = class {
         { statusCode: 409 }
       );
     }
+    return collections;
   }
 };
 
@@ -23907,6 +24084,12 @@ function sqlString(value) {
 function inFilter(column, values) {
   if (values.length === 0) return "false";
   return `${column} IN (${values.map(sqlString).join(", ")})`;
+}
+function documentBatchFilter(collectionIds, vectorStates, afterDocumentId) {
+  const filters = [inFilter("collection_id", collectionIds)];
+  if (vectorStates.length > 0) filters.push(inFilter("vector_state", vectorStates));
+  if (afterDocumentId !== void 0) filters.push(`document_id > ${sqlString(afterDocumentId)}`);
+  return filters.join(" AND ");
 }
 function storedJson(value, column, documentId) {
   try {
@@ -24188,14 +24371,15 @@ var RetrievalStore = class {
     }));
     return { documents, ...documents.length === limit ? { nextAfterDocumentId: documents.at(-1).documentId } : {} };
   }
-  async *documentBatches(collectionIds, batchSize = 100, vectorStates = []) {
+  async countDocuments(collectionIds, vectorStates = [], afterDocumentId) {
     const table = await this.documentsTable();
-    let lastDocumentId;
+    return table.countRows(documentBatchFilter(collectionIds, vectorStates, afterDocumentId));
+  }
+  async *documentBatches(collectionIds, batchSize = 100, vectorStates = [], afterDocumentId) {
+    const table = await this.documentsTable();
+    let lastDocumentId = afterDocumentId;
     while (true) {
-      const filters = [inFilter("collection_id", collectionIds)];
-      if (vectorStates.length > 0) filters.push(inFilter("vector_state", vectorStates));
-      if (lastDocumentId) filters.push(`document_id > ${sqlString(lastDocumentId)}`);
-      const rows = await table.query().where(filters.join(" AND ")).orderBy({ columnName: "document_id", ascending: true }).limit(batchSize).toArray();
+      const rows = await table.query().where(documentBatchFilter(collectionIds, vectorStates, lastDocumentId)).orderBy({ columnName: "document_id", ascending: true }).limit(batchSize).toArray();
       if (rows.length === 0) return;
       yield rows.map((row) => toDocument(row));
       if (rows.length < batchSize) return;
@@ -24684,7 +24868,7 @@ var CredentialStore = class {
   }
 };
 
-// node_modules/@noble/hashes/_u64.js
+// ../../../../Documents/Code/Echoes/node_modules/@noble/hashes/_u64.js
 var fromNumH = (n) => n / 2 ** 32 | 0;
 var fromNumL = (n) => n >>> 0;
 function setU64FromNum(view, byteOffset, n, isLE) {
@@ -24694,7 +24878,7 @@ function setU64FromNum(view, byteOffset, n, isLE) {
   view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
 }
 
-// node_modules/@noble/hashes/utils.js
+// ../../../../Documents/Code/Echoes/node_modules/@noble/hashes/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
 }
@@ -24781,7 +24965,7 @@ var oidNist = (suffix) => ({
   oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
 });
 
-// node_modules/@noble/hashes/_md.js
+// ../../../../Documents/Code/Echoes/node_modules/@noble/hashes/_md.js
 function Chi(a, b, c) {
   return a & b ^ ~a & c;
 }
@@ -24894,7 +25078,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/@noble/hashes/sha2.js
+// ../../../../Documents/Code/Echoes/node_modules/@noble/hashes/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -25246,7 +25430,10 @@ function unavailableExtractionRowReason(rowId, typeId, initialRows, currentRows)
 
 // src/server/services/business-regex.ts
 var import_node_worker_threads = require("node:worker_threads");
+
+// src/server/services/business-worker-path.ts
 var import_node_path4 = __toESM(require("node:path"), 1);
+var businessWorkerPath = import_node_path4.default.join(__dirname, "business-regex-worker.cjs");
 
 // src/server/services/provider-json.ts
 var MAX_RESPONSE_CHARACTERS = 16 * 1024 * 1024;
@@ -25557,7 +25744,7 @@ function executeBusinessTask(request) {
 function runBusinessTask(request, signal) {
   signal?.throwIfAborted();
   if (!needsBusinessWorker(request)) return Promise.resolve(executeBusinessTask(request));
-  const worker = new import_node_worker_threads.Worker(import_node_path4.default.join(__dirname, "business-regex-worker.cjs"), {
+  const worker = new import_node_worker_threads.Worker(businessWorkerPath, {
     workerData: request,
     resourceLimits: { maxOldGenerationSizeMb: 128 }
   });
