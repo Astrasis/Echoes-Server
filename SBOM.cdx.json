@@ -3962,7 +3962,7 @@
         "@lancedb/lancedb@0.31.0",
         "ipaddr.js@2.2.0"
       ],
-      "ref": "echoes-memory-server@4.2.5"
+      "ref": "echoes-memory-server@4.2.6"
     },
     {
       "dependsOn": [
@@ -4595,7 +4595,7 @@
   ],
   "metadata": {
     "component": {
-      "bom-ref": "echoes-memory-server@4.2.5",
+      "bom-ref": "echoes-memory-server@4.2.6",
       "externalReferences": [],
       "licenses": [
         {
@@ -4611,17 +4611,17 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:npm/echoes-memory-server@4.2.5",
+      "purl": "pkg:npm/echoes-memory-server@4.2.6",
       "scope": "required",
       "type": "application",
-      "version": "4.2.5"
+      "version": "4.2.6"
     },
     "lifecycles": [
       {
         "phase": "pre-build"
       }
     ],
-    "timestamp": "2026-11-14T18:44:59.000Z",
+    "timestamp": "2026-11-28T13:48:55.000Z",
     "tools": [
       {
         "name": "cli",
@@ -4630,7 +4630,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:1415726e-77d6-89b2-87cb-f98035997501",
+  "serialNumber": "urn:uuid:ac5899d0-72fd-8dba-8e8e-3a4cd8e832c4",
   "specVersion": "1.5",
   "version": 1
 }
