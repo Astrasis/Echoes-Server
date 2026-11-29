@@ -20375,7 +20375,7 @@ var extractionOperationSchema = external_exports.discriminatedUnion("action", [
     keywords: external_exports.array(external_exports.string().trim().min(1).max(240)).max(100).default([]),
     status: external_exports.enum(MEMORY_ENTRY_STATUSES),
     values: external_exports.record(external_exports.string(), external_exports.unknown())
-  }),
+  }).strict(),
   external_exports.object({
     action: external_exports.literal("update"),
     typeId: identifierSchema,
@@ -20387,13 +20387,13 @@ var extractionOperationSchema = external_exports.discriminatedUnion("action", [
       keywords: external_exports.array(external_exports.string().trim().min(1).max(240)).max(100).optional(),
       status: external_exports.enum(MEMORY_ENTRY_STATUSES).optional(),
       values: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
-    }).refine((changes) => Object.keys(changes).length > 0, "Update changes cannot be empty.")
-  }),
+    }).strict().refine((changes) => Object.keys(changes).length > 0, "Update changes cannot be empty.")
+  }).strict(),
   external_exports.object({
     action: external_exports.literal("delete"),
     typeId: identifierSchema,
     rowId: identifierSchema
-  })
+  }).strict()
 ]);
 var extractionPayloadSchema = external_exports.object({
   operations: external_exports.array(extractionOperationSchema).max(500)
@@ -21562,7 +21562,7 @@ var TaskBudget = class {
 };
 
 // src/shared/build-info.ts
-var ECHOES_BUILD_INFO = { appVersion: "4.2.6", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
+var ECHOES_BUILD_INFO = { appVersion: "4.2.7", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
 var ECHOES_SERVER_BUILD_INFO = ECHOES_BUILD_INFO;
 function protocolCompatible(value) {
   return value === void 0 || value === API_PROTOCOL_VERSION;
@@ -21769,7 +21769,7 @@ function registerRoutes(options) {
       const input2 = repairRequestSchema.parse(request.body);
       const job = await runtime.jobs.create(
         "system-repair",
-        () => runtime.systemService.repair(input2),
+        (context) => runtime.systemService.repair(input2, context.signal),
         { dedupeKey: retrievalFingerprint("system-repair", input2) }
       );
       response.status(202).json({ job });
@@ -22053,25 +22053,40 @@ function registerRoutes(options) {
       response.status(202).json({ job });
     })
   );
+  const ensureJobProtocolAllowed = (request, response, jobType) => {
+    const rawProtocol = request.headers?.["x-echoes-api-protocol"];
+    const protocol = rawProtocol === void 0 ? void 0 : Number(rawProtocol);
+    if (protocol === void 0 || Number.isInteger(protocol) && protocol === API_PROTOCOL_VERSION) return true;
+    if (jobType === "system-diagnostics" || jobType === "system-repair") return true;
+    response.status(426).json({
+      error: `Echoes API protocol ${Number.isInteger(protocol) ? `v${protocol}` : "header is invalid"}; server protocol is v${API_PROTOCOL_VERSION}.`,
+      code: "ECHOES_PROTOCOL_INCOMPATIBLE",
+      build: ECHOES_SERVER_BUILD_INFO
+    });
+    return false;
+  };
   router.get(
     "/jobs/:jobId",
     route(async (request, response) => {
       const runtime = await runtimes2.forRequest(request);
       const job = runtime.jobs.get(String(request.params.jobId));
+      if (!ensureJobProtocolAllowed(request, response, job?.type)) return;
       if (!job) {
         response.status(404).json({ error: "Job not found." });
         return;
       }
       response.json({ job });
-    })
+    }, true)
   );
   router.post(
     "/jobs/:jobId/cancel",
     route(async (request, response) => {
       const runtime = await runtimes2.forRequest(request);
+      const job = runtime.jobs.get(String(request.params.jobId));
+      if (!ensureJobProtocolAllowed(request, response, job?.type)) return;
       const cancelled = await runtime.jobs.cancel(String(request.params.jobId));
       response.status(cancelled ? 202 : 409).json({ cancelled });
-    })
+    }, true)
   );
 }
 
@@ -22288,8 +22303,9 @@ var JobManager = class {
     const job = this.jobs.get(jobId);
     if (!job) return null;
     if (this.finalizingJobs.has(jobId)) {
+      const { result: _result, error: _error, ...rest } = job;
       return {
-        ...structuredClone(job),
+        ...structuredClone(rest),
         status: "running",
         progress: Math.min(0.99, job.progress),
         message: "Finalizing",
@@ -22562,7 +22578,8 @@ var JobManager = class {
       formatVersion: 1,
       queuedRequiresRunningCheckpoint: true,
       jobs: [...this.jobs.values()].map((job) => {
-        const { result: _memoryResult, ...persisted } = structuredClone(job);
+        const { result: _memoryResult, ...rest } = job;
+        const persisted = structuredClone(rest);
         persisted.message = durableJobMessage(persisted.status);
         if (persisted.error) persisted.error.message = durableErrorMessage(job, persisted.error);
         return persisted;
@@ -23389,14 +23406,20 @@ var RetrievalService = class {
   createCollection(input2) {
     return this.store.createCollection(input2);
   }
-  deleteCollection(collectionId) {
-    return this.store.deleteCollection(collectionId);
+  async deleteCollection(collectionId) {
+    const deleted = await this.store.deleteCollection(collectionId);
+    if (deleted) this.queryContinuations.clear();
+    return deleted;
   }
-  clearChatDocuments(chatId, signal) {
-    return this.store.clearChatDocuments(chatId, signal);
+  async clearChatDocuments(chatId, signal) {
+    const result = await this.store.clearChatDocuments(chatId, signal);
+    if (result.deletedDocuments > 0) this.queryContinuations.clear();
+    return result;
   }
-  deleteDocuments(documentIds) {
-    return this.store.deleteDocuments(documentIds);
+  async deleteDocuments(documentIds) {
+    const deleted = await this.store.deleteDocuments(documentIds);
+    if (deleted > 0) this.queryContinuations.clear();
+    return deleted;
   }
   async documentStatus(documentIds) {
     const documents = await this.store.getDocuments(documentIds);
@@ -25477,7 +25500,7 @@ function duplicateDataName(rows, typeId, dataName, exceptRowId) {
     (row) => row.typeId === typeId && row.id !== exceptRowId && row.dataName.trim().toLocaleLowerCase() === normalized
   );
 }
-function validateOperation(operation, types, rows, messageIds, initialRows, identityRows = rows) {
+function validateOperation(operation, types, rows, messageIds, initialRows, nextPendingId, identityRows = rows) {
   const type = types.get(operation.typeId);
   if (!type) throw new Error(`Operation references an unavailable type: ${operation.typeId}`);
   if (operation.action === "add") {
@@ -25488,7 +25511,7 @@ function validateOperation(operation, types, rows, messageIds, initialRows, iden
     rows.push({
       ...operation.aliases ? { aliases: operation.aliases } : {},
       ...operation.continuity ? { continuity: operation.continuity } : {},
-      id: `pending_${rows.length}`,
+      id: nextPendingId(),
       typeId: type.id,
       dataName: operation.dataName,
       keywords: operation.keywords,
@@ -25550,8 +25573,17 @@ function parseExtractionOperation(value) {
   };
 }
 async function evaluateExtractionOperations(rawOperations, options) {
+  options.signal?.throwIfAborted();
   const types = new Map(options.types.map((type) => [type.id, type]));
   const simulatedRows = structuredClone(options.rows);
+  const usedIds = new Set(options.rows.map((row) => row.id));
+  let pendingCounter = 0;
+  const nextPendingId = () => {
+    while (usedIds.has(`pending_${pendingCounter}`)) pendingCounter += 1;
+    const id = `pending_${pendingCounter++}`;
+    usedIds.add(id);
+    return id;
+  };
   const rowReferences = extractionRowReferences(options.rows);
   const aliasIndex = { ...options.aliasIndex };
   const indexedRows = new Map(simulatedRows.map((row) => [row.id, row]));
@@ -25573,6 +25605,7 @@ async function evaluateExtractionOperations(rawOperations, options) {
     return allowedPool.some((row) => row.id === operation.rowId && row.typeId === operation.typeId) ? [operation.rowId] : [];
   }) : []);
   for (const [index, { candidate, operation, reason: parseReason }] of proposed.entries()) {
+    options.signal?.throwIfAborted();
     if (!operation) {
       const reason = parseReason ?? "Invalid extraction operation.";
       rejectedOperations.push({ operation: candidate, reason });
@@ -25589,6 +25622,12 @@ async function evaluateExtractionOperations(rawOperations, options) {
     options.signal?.throwIfAborted();
     const manual = options.manualIndexes?.has(index) === true;
     try {
+      const targetType = types.get(operation.typeId);
+      const existingRow = operation.action !== "add" ? simulatedRows.find((row) => row.id === operation.rowId) : void 0;
+      const nextStatus = operation.action === "add" ? operation.status : operation.action === "update" ? operation.changes.status : void 0;
+      if (!manual && nextStatus === "permanent" && targetType && targetType.defaultStatus !== "permanent" && existingRow?.status !== "permanent") {
+        throw new Error(`\u81EA\u52A8\u63D0\u53D6\u4E0D\u5141\u8BB8\u5728\u975E\u5E38\u9A7B\u8868\u201C${targetType.name}\u201D\u4E0A\u5C06\u6761\u76EE\u72B6\u6001\u8BBE\u4E3A permanent\uFF1B\u8BF7\u6539\u7528 ${targetType.defaultStatus} \u6216\u624B\u52A8\u4FEE\u6539\u3002`);
+      }
       const attributes = operation.action === "add" ? operation.continuity : operation.action === "update" ? operation.changes.continuity : void 0;
       if (attributes && !options.extractAttributes && !manual) throw new Error("\u65F6\u95F4\u4E0E\u8BA4\u77E5\u5C5E\u6027\u63D0\u53D6\u672A\u542F\u7528\u3002");
       if (operation.action !== "add" && !manual && options.contextPolicy?.enabled && !selectedIds.has(operation.rowId)) {
@@ -25607,8 +25646,43 @@ async function evaluateExtractionOperations(rawOperations, options) {
         const detailNote = !manual && options.contextPolicy?.enabled && !selectedIds.has(nameCollision.id) ? "\uFF0C\u4E14\u8BE5\u6761\u76EE\u672A\u5165\u9009\u672C\u6279\u5199\u8868\u8BE6\u60C5" : "";
         throw new Error(`\u540D\u79F0\u6216\u5DF2\u58F0\u660E\u522B\u540D\u5DF2\u5B58\u5728\uFF1A${name}\u3002\u8BF7\u6838\u5BF9\u8EAB\u4EFD\uFF0C\u672A\u81EA\u52A8\u5408\u5E76\u5B9E\u4F53\uFF08\u51B2\u7A81\u6761\u76EE\uFF1A\u201C${nameCollision.dataName}\u201D${detailNote}\uFF09\u3002`);
       }
-      const aliases = operation.action === "add" ? operation.aliases : operation.action === "update" ? operation.changes.aliases : void 0;
-      const aliasCollision = aliases?.map((alias) => extractionNameCollision(
+      const aliasesToCheck = (() => {
+        if (operation.action === "add") {
+          const preview = {
+            ...operation.aliases ? { aliases: operation.aliases } : {},
+            id: "",
+            typeId: operation.typeId,
+            dataName: operation.dataName,
+            keywords: operation.keywords,
+            status: operation.status,
+            values: operation.values,
+            enabled: true,
+            source: { kind: "extraction", messageIds: [] },
+            revision: 1,
+            createdAt: "",
+            updatedAt: ""
+          };
+          return declaredAliases(preview, options.types, options.businessRegex);
+        }
+        if (operation.action === "update") {
+          if (!existingRow) return operation.changes.aliases ?? [];
+          const previousSet = new Set(
+            declaredAliases(existingRow, options.types, options.businessRegex).map((item) => item.trim().toLocaleLowerCase())
+          );
+          const mergedPreview = {
+            ...existingRow,
+            ...operation.changes.aliases ? { aliases: operation.changes.aliases } : {},
+            values: { ...existingRow.values, ...operation.changes.values ?? {} }
+          };
+          const explicitSet = new Set((operation.changes.aliases ?? []).map((item) => item.trim().toLocaleLowerCase()));
+          return declaredAliases(mergedPreview, options.types, options.businessRegex).filter((alias) => {
+            const normalized = alias.trim().toLocaleLowerCase();
+            return explicitSet.has(normalized) || !previousSet.has(normalized);
+          });
+        }
+        return void 0;
+      })();
+      const aliasCollision = aliasesToCheck?.map((alias) => extractionNameCollision(
         identityRows,
         options.types,
         operation.typeId,
@@ -25619,7 +25693,7 @@ async function evaluateExtractionOperations(rawOperations, options) {
       if (aliasCollision) {
         throw new Error(`\u522B\u540D\u4E0E\u5DF2\u6709\u5B9E\u4F53\u51B2\u7A81\uFF0C\u8BF7\u4EBA\u5DE5\u6838\u5BF9\uFF0C\u672A\u81EA\u52A8\u5408\u5E76\uFF08\u51B2\u7A81\u6761\u76EE\uFF1A\u201C${aliasCollision.dataName}\u201D\uFF09\u3002`);
       }
-      validateOperation(operation, types, simulatedRows, options.messageIds, options.rows, identityRows);
+      validateOperation(operation, types, simulatedRows, options.messageIds, options.rows, nextPendingId, identityRows);
       operations.push(operation);
       reviewItems.push({ index, state: "valid", operation });
     } catch (error62) {
@@ -25663,15 +25737,39 @@ function withoutReasoning(value, rules) {
   const chunks = [];
   let after = 0;
   let open2;
-  for (const match of value.matchAll(/<(\/?)(thinking|think)>/gi)) {
-    const name = match[2].toLowerCase();
-    if (!open2 && !match[1]) {
-      chunks.push(value.slice(after, match.index));
-      open2 = name;
-    } else if (open2 === name && match[1]) {
-      chunks.push(" ");
-      after = match.index + match[0].length;
-      open2 = void 0;
+  let braceDepth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index];
+    if (open2) {
+      if (char === "<" && value[index + 1] === "/") {
+        const closeMatch = /^<\/(thinking|think)>/i.exec(value.slice(index, index + 12));
+        if (closeMatch && closeMatch[1].toLowerCase() === open2) {
+          chunks.push(" ");
+          index += closeMatch[0].length - 1;
+          after = index + 1;
+          open2 = void 0;
+        }
+      }
+      continue;
+    }
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"' && braceDepth > 0) inString = true;
+    else if (char === "{") braceDepth += 1;
+    else if (char === "}") braceDepth = Math.max(0, braceDepth - 1);
+    else if (char === "<") {
+      const openMatch = /^<(thinking|think)>/i.exec(value.slice(index, index + 11));
+      if (openMatch) {
+        chunks.push(value.slice(after, index));
+        open2 = openMatch[1].toLowerCase();
+        index += openMatch[0].length - 1;
+      }
     }
   }
   if (!open2) chunks.push(value.slice(after));
@@ -25717,7 +25815,7 @@ function lenientObject(text, start, budget) {
   const open2 = [];
   let inString = false;
   let escaped = false;
-  let rewritten = "";
+  const out = [];
   const nextNonSpace = (from) => {
     let cursor = from;
     while (cursor < text.length && /\s/.test(text.charAt(cursor))) {
@@ -25725,6 +25823,29 @@ function lenientObject(text, start, budget) {
       cursor += 1;
     }
     return cursor;
+  };
+  const looksLikeObjectKey = (quotePos) => {
+    let cursor = quotePos + 1;
+    let keyEscaped = false;
+    while (cursor < text.length) {
+      budget.spend();
+      const ch = text.charAt(cursor);
+      if (ch === "\n" || ch === "\r") return false;
+      if (keyEscaped) keyEscaped = false;
+      else if (ch === "\\") keyEscaped = true;
+      else if (ch === '"') return text.charAt(nextNonSpace(cursor + 1)) === ":";
+      cursor += 1;
+    }
+    return false;
+  };
+  const stripTrailingComma = () => {
+    for (let cursor = out.length - 1; cursor >= 0; cursor -= 1) {
+      budget.spend();
+      const token = out[cursor];
+      if (token === "" || /^\s+$/.test(token)) continue;
+      if (token === ",") out[cursor] = "";
+      return;
+    }
   };
   for (let index = start; index < text.length; index += 1) {
     budget.spend();
@@ -25744,8 +25865,9 @@ function lenientObject(text, start, budget) {
           closesString = nextChar === ":";
         } else if (top?.kind === "{") {
           if (nextChar === ",") {
-            const afterComma = text.charAt(nextNonSpace(next + 1));
-            closesString = afterComma === '"' || afterComma === "}" || afterComma === "{" && lastArrayIndex(open2) >= 0;
+            const afterCommaPos = nextNonSpace(next + 1);
+            const afterComma = text.charAt(afterCommaPos);
+            closesString = afterComma === '"' && looksLikeObjectKey(afterCommaPos) || afterComma === "}" || afterComma === "{" && lastArrayIndex(open2) >= 0;
           } else if (nextChar === "}" || nextChar === "]" && lastArrayIndex(open2) >= 0) {
             const afterClose = text.charAt(nextNonSpace(next + 1));
             closesString = open2.length <= 1 || afterClose === "" || ",}[]".includes(afterClose);
@@ -25779,10 +25901,10 @@ function lenientObject(text, start, budget) {
       if (top?.kind === "{") {
         const arrayIndex = lastArrayIndex(open2);
         if (arrayIndex >= 0 && text.charAt(nextNonSpace(index + 1)) === "{") {
-          rewritten = rewritten.replace(/,(\s*)$/, "$1");
+          stripTrailingComma();
           while (open2.length - 1 > arrayIndex) {
             open2.pop();
-            rewritten += "}";
+            out.push("}");
           }
         } else {
           top.afterColon = false;
@@ -25791,19 +25913,22 @@ function lenientObject(text, start, budget) {
     } else if (char === "]") {
       const arrayIndex = lastArrayIndex(open2);
       if (arrayIndex < 0) continue;
-      rewritten = rewritten.replace(/,(\s*)$/, "$1");
+      stripTrailingComma();
       while (open2.length - 1 > arrayIndex) {
         open2.pop();
-        rewritten += "}";
+        out.push("}");
       }
       open2.pop();
     } else if (char === "}") {
       if (open2.at(-1)?.kind === "[") continue;
-      rewritten = rewritten.replace(/,(\s*)$/, "$1");
+      stripTrailingComma();
       open2.pop();
-      if (!open2.length) return { text: rewritten + char, end: index + 1 };
+      if (!open2.length) {
+        out.push(char);
+        return { text: out.join(""), end: index + 1 };
+      }
     }
-    rewritten += emitted;
+    out.push(emitted);
   }
   return void 0;
 }
@@ -25839,11 +25964,12 @@ function parseProviderJsonObject(raw, label, requiredKey, rules = {}) {
     }
   };
   while (start >= 0) {
+    if (keyToken && found > 0 && cleaned.indexOf(keyToken, start) < 0) break;
     if (++attempts > MAX_CANDIDATES) throw new Error("\u6A21\u578B\u54CD\u5E94 JSON \u5019\u9009\u5BF9\u8C61\u8D85\u8FC7 256 \u4E2A\u3002");
     const end = ends.get(start);
     const slice = end === void 0 ? void 0 : cleaned.slice(start, end);
     let nextEnd = end;
-    let candidate = slice !== void 0 && (!keyToken || slice.includes(keyToken) || found === 0) ? parse3(slice) : void 0;
+    let candidate = slice !== void 0 ? parse3(slice) : void 0;
     if (!candidate && (!keyToken || cleaned.indexOf(keyToken, start) >= 0)) {
       if (++repairs > MAX_REPAIRS) throw new Error("\u6A21\u578B\u54CD\u5E94 JSON \u4FEE\u590D\u6B21\u6570\u8D85\u8FC7 16 \u6B21\u3002");
       const repaired = lenientObject(cleaned, start, budget);
@@ -25862,7 +25988,8 @@ function parseProviderJsonObject(raw, label, requiredKey, rules = {}) {
   }
   if (value) return value;
   const message = found && requiredKey ? `${label}\u54CD\u5E94\u4E2D\u7684 JSON \u5BF9\u8C61\u90FD\u7F3A\u5C11 "${requiredKey}" \u5B57\u6BB5\uFF1B\u56DE\u590D\u53EF\u80FD\u88AB\u622A\u65AD\u6216\u683C\u5F0F\u4E0D\u7B26\u3002` : `${label}\u54CD\u5E94\u4E2D\u6CA1\u6709\u627E\u5230\u5B8C\u6574\u7684 JSON \u5BF9\u8C61\uFF1B\u56DE\u590D\u53EF\u80FD\u88AB\u622A\u65AD\u6216\u4E0D\u542B JSON\u3002`;
-  throw new Error(`${message} \u56DE\u590D\u957F\u5EA6\uFF1A${raw.length} \u5B57\u7B26\uFF1B\u56DE\u590D\u672B\u5C3E\uFF08\u6700\u591A 200 \u5B57\u7B26\uFF09\uFF1A${raw.slice(-200).replace(/\s+/g, " ").trim()}${diagnostic}`);
+  const tailSource = cleaned.trim() ? cleaned : raw;
+  throw new Error(`${message} \u56DE\u590D\u957F\u5EA6\uFF1A${raw.length} \u5B57\u7B26\uFF1B\u56DE\u590D\u672B\u5C3E\uFF08\u6700\u591A 200 \u5B57\u7B26\uFF09\uFF1A${tailSource.slice(-200).replace(/\s+/g, " ").trim()}${diagnostic}`);
 }
 
 // src/extension/continuity-recall.ts
@@ -26102,6 +26229,7 @@ var ExtractionService = class {
     try {
       parsedPayload = await parseConfiguredProviderJson(generated.value, "\u7ED3\u6784\u5316\u63D0\u53D6", "operations", request.businessRegex, context.signal);
     } catch (error62) {
+      context.signal.throwIfAborted();
       throw Object.assign(error62 instanceof Error ? error62 : new Error(String(error62)), {
         statusCode: 502,
         code: "INVALID_EXTRACTION_RESPONSE"
@@ -26128,6 +26256,7 @@ var ExtractionService = class {
       messageIds,
       extractAttributes: request.extractAttributes,
       contextPolicy: request.contextPolicy,
+      businessRegex: request.businessRegex,
       aliasIndex,
       computeAliases: (changedRows) => runBusinessTask({ task: "aliases", args: [changedRows, request.types, request.businessRegex ?? {}] }, context.signal),
       signal: context.signal,
@@ -26812,6 +26941,7 @@ var SummaryService = class {
     try {
       parsed = parseSummaryPayload(await parseConfiguredProviderJson(generated.value, "\u603B\u7ED3\u5207\u7247", "summaries", request.businessRegex, context.signal));
     } catch (error62) {
+      context.signal.throwIfAborted();
       throw Object.assign(new Error(error62 instanceof Error ? error62.message : "Invalid summary response."), {
         statusCode: 502,
         code: "INVALID_SUMMARY_RESPONSE"
@@ -27365,8 +27495,8 @@ var SystemService = class {
       check2(
         "tavern_helper",
         "TavernHelper capabilities",
-        helperMissing.length === 0 ? "pass" : "warning",
-        helperMissing.length === 0 ? "Required client capabilities were reported." : `Missing: ${helperMissing.join(", ")}.`
+        !input2.tavernHelper ? "unavailable" : helperMissing.length === 0 ? "pass" : "warning",
+        !input2.tavernHelper ? "Client TavernHelper capabilities were not submitted." : helperMissing.length === 0 ? "Required client capabilities were reported." : `Missing: ${helperMissing.join(", ")}.`
       ),
       check2(
         "worldbook_format",
@@ -27411,10 +27541,11 @@ var SystemService = class {
     };
     return { status, checks, bundle };
   }
-  async repair(request) {
+  async repair(request, signal) {
     const completed = [];
     const skipped = [];
     for (const kind of request.kinds) {
+      signal?.throwIfAborted();
       if (kind === "credential_permissions") {
         await this.options.credentials.repairPermissions();
         completed.push(kind);
@@ -27429,10 +27560,14 @@ var SystemService = class {
         await this.clearTemporaryFiles();
         completed.push(kind);
       } else if (kind === "jobs_file" && this.options.subsystemErrors.jobs) {
-        await this.quarantine(import_node_path5.default.join(this.options.dataDirectory, "jobs.json"));
-        await this.options.repairJobs?.();
-        delete this.options.subsystemErrors.jobs;
-        completed.push(kind);
+        if (!this.options.repairJobs) {
+          skipped.push({ kind, reason: "Durable job repair handler is not configured." });
+        } else {
+          await this.quarantine(import_node_path5.default.join(this.options.dataDirectory, "jobs.json"));
+          await this.options.repairJobs();
+          delete this.options.subsystemErrors.jobs;
+          completed.push(kind);
+        }
       } else {
         skipped.push({ kind, reason: "This repair requires current-chat confirmation or the existing index repair workflow." });
       }
@@ -27471,8 +27606,11 @@ var SystemService = class {
       for (const entry of entries) {
         if (!entry.isFile() || !/\.tmp$/i.test(entry.name) && !/\.partial$/i.test(entry.name)) continue;
         const file2 = import_node_path5.default.join(directory, entry.name);
-        const metadata = await (0, import_promises5.stat)(file2);
-        if (Date.now() - metadata.mtimeMs > STALE_TEMPORARY_FILE_MS) stale.push(file2);
+        const metadata = await (0, import_promises5.stat)(file2).catch((error62) => {
+          if (error62.code === "ENOENT") return null;
+          throw error62;
+        });
+        if (metadata && Date.now() - metadata.mtimeMs > STALE_TEMPORARY_FILE_MS) stale.push(file2);
       }
     }
     return stale;
