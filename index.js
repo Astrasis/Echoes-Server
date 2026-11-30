@@ -3,7 +3,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 
 const directory = __dirname;
 const build = JSON.parse(fs.readFileSync(path.join(directory, "build-info.json"), "utf8"));
@@ -22,6 +22,15 @@ function safeMessage(error) {
 function lockHash() {
   const normalized = fs.readFileSync(lockPath, "utf8").replace(/\r\n?/g, "\n");
   return crypto.createHash("sha256").update(normalized, "utf8").digest("hex");
+}
+
+function runtimePlatformSupported() {
+  const [nodeMajor = Number.NaN, nodeMinor = Number.NaN] = process.versions.node
+    .split(".")
+    .map((part) => Number.parseInt(part, 10));
+  return ["win32", "linux", "darwin"].includes(process.platform)
+    && ["x64", "arm64"].includes(process.arch)
+    && (nodeMajor > 20 || (nodeMajor === 20 && nodeMinor >= 9));
 }
 
 function expectedState() {
@@ -43,26 +52,28 @@ function expectedState() {
   };
 }
 
-function stateMatches(expected) {
+function verifyDependencies() {
+  const packageJson = require(path.join(directory, "node_modules", "@lancedb", "lancedb", "package.json"));
+  require(path.join(directory, "node_modules", "@lancedb", "lancedb"));
+  const ipaddrPackage = require(path.join(directory, "node_modules", "ipaddr.js", "package.json"));
+  require(path.join(directory, "node_modules", "ipaddr.js"));
+  return {
+    lanceVersion: String(packageJson.version || ""),
+    ipaddrVersion: String(ipaddrPackage.version || ""),
+  };
+}
+
+function persistDependencyStateBestEffort(state) {
   try {
-    const current = JSON.parse(fs.readFileSync(statePath, "utf8"));
-    return Object.keys(expected).every((key) => current[key] === expected[key]);
+    fs.writeFileSync(`${statePath}.tmp`, JSON.stringify(state, null, 2), { encoding: "utf8", mode: 0o600 });
+    fs.renameSync(`${statePath}.tmp`, statePath);
   } catch {
-    return false;
+    try { fs.unlinkSync(`${statePath}.tmp`); } catch { /* ignore */ }
   }
 }
 
-function verifyDependencies() {
-  const packageJson = require(path.join(directory, "node_modules", "@lancedb", "lancedb", "package.json"));
-  if (packageJson.version !== "0.31.0") throw new Error(`Unexpected LanceDB version: ${packageJson.version}`);
-  require(path.join(directory, "node_modules", "@lancedb", "lancedb"));
-  const ipaddrPackage = require(path.join(directory, "node_modules", "ipaddr.js", "package.json"));
-  if (ipaddrPackage.version !== "2.2.0") throw new Error(`Unexpected ipaddr.js version: ${ipaddrPackage.version}`);
-  require(path.join(directory, "node_modules", "ipaddr.js"));
-}
-
-function npmCliPath() {
-  const candidates = [
+function findNpmCommand() {
+  const cliCandidates = [
     process.env.npm_execpath,
     path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js"),
     path.join(path.dirname(process.execPath), "..", "lib", "node_modules", "npm", "bin", "npm-cli.js"),
@@ -71,50 +82,89 @@ function npmCliPath() {
     "/usr/share/nodejs/npm/bin/npm-cli.js",
     "/usr/lib/node_modules/npm/bin/npm-cli.js",
     "/usr/local/lib/node_modules/npm/bin/npm-cli.js",
+    "/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js",
   ].filter(Boolean);
-  const found = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!found) throw new Error("npm-cli.js was not found; install npm alongside Node.js.");
-  return found;
-}
+  const cli = cliCandidates.find((candidate) => fs.existsSync(candidate));
+  if (cli) return { command: process.execPath, prefixArgs: [cli], shell: false };
 
-function installDependencies() {
-  const expected = expectedState();
-  if (stateMatches(expected)) {
-    try {
-      verifyDependencies();
-      return expected;
-    } catch {
-      // Reinstall below.
+  const pathDirs = String(process.env.PATH || "").split(path.delimiter).filter(Boolean);
+  const binaries = process.platform === "win32" ? ["npm.cmd", "npm.exe", "npm"] : ["npm"];
+  for (const dir of pathDirs) {
+    for (const binary of binaries) {
+      const fullPath = path.join(dir, binary);
+      if (fs.existsSync(fullPath)) {
+        return { command: fullPath, prefixArgs: [], shell: process.platform === "win32" && binary.endsWith(".cmd") };
+      }
     }
   }
-  const result = spawnSync(process.execPath, [npmCliPath(),
-    "ci",
-    "--omit=dev",
-    "--ignore-scripts",
-    "--no-audit",
-    "--no-fund",
-  ], {
-    cwd: directory,
-    encoding: "utf8",
-    shell: false,
-    windowsHide: true,
-    timeout: 10 * 60_000,
+  throw new Error("npm was not found in Node.js directory or PATH; install npm alongside Node.js or install dependencies manually.");
+}
+
+function runNpmCiAsync() {
+  const npm = findNpmCommand();
+  return new Promise((resolve, reject) => {
+    const child = spawn(npm.command, [
+      ...npm.prefixArgs,
+      "ci",
+      "--omit=dev",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+    ], {
+      cwd: directory,
+      shell: npm.shell,
+      windowsHide: true,
+    });
+    let output = "";
+    const append = (chunk) => {
+      output = (output + String(chunk)).slice(-4_000);
+    };
+    child.stdout?.on("data", append);
+    child.stderr?.on("data", append);
+    const timer = setTimeout(() => {
+      try { child.kill(); } catch { /* ignore */ }
+      reject(new Error("Dependency installation timed out after 10 minutes."));
+    }, 10 * 60_000);
+    timer.unref?.();
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      if (status === 0) resolve();
+      else reject(new Error(`Dependency installation failed (${status}): ${output.slice(-2_000) || "npm ci failed"}`));
+    });
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    const detail = String(result.stderr || result.stdout || "npm ci failed").slice(-2_000);
-    throw new Error(`Dependency installation failed (${result.status}): ${detail}`);
+}
+
+async function installDependencies() {
+  // Prefer already-working node_modules (supports npmmirror, prebuilt Docker images, and read-only mounts).
+  try {
+    const versions = verifyDependencies();
+    const state = {
+      lockHash: fs.existsSync(lockPath) ? lockHash() : String(build.productionLockSha256 || ""),
+      platform: process.platform,
+      arch: process.arch,
+      abi: process.versions.modules,
+      lanceVersion: versions.lanceVersion,
+      ipaddrVersion: versions.ipaddrVersion,
+    };
+    persistDependencyStateBestEffort(state);
+    return state;
+  } catch {
+    // Missing or incompatible native dependencies; validate lockfile before auto-installing.
   }
-  verifyDependencies();
-  fs.writeFileSync(`${statePath}.tmp`, JSON.stringify(expected, null, 2), { encoding: "utf8", mode: 0o600 });
-  fs.renameSync(`${statePath}.tmp`, statePath);
-  return expected;
+
+  const expected = expectedState();
+  await runNpmCiAsync();
+  const versions = verifyDependencies();
+  const state = { ...expected, lanceVersion: versions.lanceVersion, ipaddrVersion: versions.ipaddrVersion };
+  persistDependencyStateBestEffort(state);
+  return state;
 }
 
 function limitedStatus() {
-  const [nodeMajor = Number.NaN, nodeMinor = Number.NaN] = process.versions.node
-    .split(".")
-    .map((part) => Number.parseInt(part, 10));
   return {
     build,
     protocolCompatible: true,
@@ -122,9 +172,7 @@ function limitedStatus() {
       node: process.versions.node,
       platform: process.platform,
       arch: process.arch,
-      supported: ["win32", "linux"].includes(process.platform)
-        && process.arch === "x64"
-        && (nodeMajor === 22 || nodeMajor === 24 || (nodeMajor === 20 && nodeMinor >= 9)),
+      supported: runtimePlatformSupported(),
     },
     bootstrap: bootstrapState,
     subsystems: { credentials: "unavailable", jobs: "unavailable", retrieval: "unavailable" },
@@ -139,16 +187,27 @@ async function init(router) {
     bootstrap: bootstrapState,
   }));
   try {
-    const dependency = installDependencies();
+    const dependency = await installDependencies();
     bootstrapState = { state: "ready", dependencyHash: dependency.lockHash };
     process.env.ECHOES_BOOTSTRAP_STATE = "ready";
     process.env.ECHOES_DEPENDENCY_HASH = dependency.lockHash;
-    runtime = require(path.join(directory, "runtime.cjs"));
-    await runtime.init(router);
+    delete process.env.ECHOES_BOOTSTRAP_MESSAGE;
   } catch (error) {
     bootstrapState = { state: "degraded", message: safeMessage(error) };
     process.env.ECHOES_BOOTSTRAP_STATE = "degraded";
     process.env.ECHOES_BOOTSTRAP_MESSAGE = bootstrapState.message;
+    console.error("[Echoes] Dependency bootstrap degraded (non-retrieval features remain available):", bootstrapState.message);
+  }
+
+  try {
+    runtime = require(path.join(directory, "runtime.cjs"));
+    await runtime.init(router);
+  } catch (runtimeError) {
+    if (bootstrapState.state !== "degraded") {
+      bootstrapState = { state: "degraded", message: safeMessage(runtimeError) };
+      process.env.ECHOES_BOOTSTRAP_STATE = "degraded";
+      process.env.ECHOES_BOOTSTRAP_MESSAGE = bootstrapState.message;
+    }
     router.get("/system/status", (_request, response) => response.json(limitedStatus()));
     router.post("/system/diagnostics", (_request, response) => {
       const now = new Date().toISOString();
