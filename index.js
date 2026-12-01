@@ -73,8 +73,10 @@ function persistDependencyStateBestEffort(state) {
 }
 
 function findNpmCommand() {
+  const envNpm = process.env.npm_execpath;
+  const validEnvNpm = envNpm && /^npm(?:-cli)?\.(?:c?js|mjs)$/i.test(path.basename(envNpm)) ? envNpm : undefined;
   const cliCandidates = [
-    process.env.npm_execpath,
+    validEnvNpm,
     path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js"),
     path.join(path.dirname(process.execPath), "..", "lib", "node_modules", "npm", "bin", "npm-cli.js"),
     path.join(path.dirname(process.execPath), "..", "node_modules", "npm", "bin", "npm-cli.js"),
@@ -93,7 +95,11 @@ function findNpmCommand() {
     for (const binary of binaries) {
       const fullPath = path.join(dir, binary);
       if (fs.existsSync(fullPath)) {
-        return { command: fullPath, prefixArgs: [], shell: process.platform === "win32" && binary.endsWith(".cmd") };
+        if (process.platform === "win32" && binary.endsWith(".cmd")) {
+          const comspec = process.env.ComSpec || "cmd.exe";
+          return { command: comspec, prefixArgs: ["/d", "/s", "/c", fullPath], shell: false };
+        }
+        return { command: fullPath, prefixArgs: [], shell: false };
       }
     }
   }

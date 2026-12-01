@@ -19774,14 +19774,24 @@ var businessRegexValueSchema = external_exports.object({
   pattern: external_exports.string().max(4e3),
   flags: external_exports.string().max(8),
   enabled: external_exports.boolean().default(true)
-}).strict().superRefine((value, context) => {
+}).superRefine((value, context) => {
   try {
     new RegExp(value.pattern, value.flags);
   } catch (error62) {
     context.addIssue({ code: "custom", message: `\u6B63\u5219\u65E0\u6CD5\u7F16\u8BD1\uFF1A${error62 instanceof Error ? error62.message : String(error62)}` });
   }
 });
-var businessRegexSettingsSchema = external_exports.partialRecord(external_exports.enum(BUSINESS_REGEX_RULES.map((rule) => rule.id)), businessRegexValueSchema);
+var KNOWN_BUSINESS_REGEX_IDS = new Set(BUSINESS_REGEX_RULES.map((rule) => rule.id));
+var businessRegexPartialRecordSchema = external_exports.partialRecord(
+  external_exports.enum(BUSINESS_REGEX_RULES.map((rule) => rule.id)),
+  businessRegexValueSchema
+);
+var businessRegexSettingsSchema = external_exports.preprocess((raw) => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  return Object.fromEntries(
+    Object.entries(raw).filter(([key]) => KNOWN_BUSINESS_REGEX_IDS.has(key))
+  );
+}, businessRegexPartialRecordSchema);
 function businessRegex(id, settings = {}) {
   const rule = settings[id] ?? BUSINESS_REGEX_RULES.find((entry) => entry.id === id);
   return new RegExp("enabled" in rule && !rule.enabled ? "(?!)" : rule.pattern, rule.flags);
@@ -19801,20 +19811,28 @@ function splitBusinessText(text, id, settings = {}) {
 
 // src/shared/continuity.ts
 var storyTimeSchema = external_exports.string().trim().max(4e3);
-var continuitySchema = external_exports.object({
+var continuityKnowledgeItemShape = {
+  character: external_exports.string().trim().min(1).max(240),
+  state: external_exports.enum(["known", "believed", "suspected", "misunderstood", "unknown"]),
+  claim: external_exports.string().trim().min(1).max(4e3),
+  learnedTime: storyTimeSchema.optional()
+};
+var continuityBaseShape = {
   eventTime: storyTimeSchema.optional(),
   learnedTime: storyTimeSchema.optional(),
   validFrom: storyTimeSchema.optional(),
   validUntil: storyTimeSchema.optional(),
   validity: external_exports.enum(["current", "historical", "superseded"]).optional(),
   changeKind: external_exports.enum(["fact_change", "knowledge_change", "canon_correction", "unclassified"]).optional(),
-  note: external_exports.string().max(4e3).optional(),
-  knowledge: external_exports.array(external_exports.object({
-    character: external_exports.string().trim().min(1).max(240),
-    state: external_exports.enum(["known", "believed", "suspected", "misunderstood", "unknown"]),
-    claim: external_exports.string().trim().min(1).max(4e3),
-    learnedTime: storyTimeSchema.optional()
-  }).strict()).max(50).optional()
+  note: external_exports.string().max(4e3).optional()
+};
+var continuitySchema = external_exports.object({
+  ...continuityBaseShape,
+  knowledge: external_exports.array(external_exports.object(continuityKnowledgeItemShape)).max(50).optional()
+});
+var strictContinuitySchema = external_exports.object({
+  ...continuityBaseShape,
+  knowledge: external_exports.array(external_exports.object(continuityKnowledgeItemShape).strict()).max(50).optional()
 }).strict();
 var aliasSchema = external_exports.array(external_exports.string().trim().min(1).max(240)).max(100);
 var continuitySettingsSchema = external_exports.object({
@@ -20005,8 +20023,8 @@ function evaluate(expression, resolve) {
   }
 }
 var operandSchema = external_exports.discriminatedUnion("kind", [
-  external_exports.object({ kind: external_exports.literal("number"), value: external_exports.number().finite() }).strict(),
-  external_exports.object({ kind: external_exports.literal("formula"), value: external_exports.string().min(1).max(4e3) }).strict()
+  external_exports.object({ kind: external_exports.literal("number"), value: external_exports.number().finite() }),
+  external_exports.object({ kind: external_exports.literal("formula"), value: external_exports.string().min(1).max(4e3) })
 ]);
 var variableSchema = external_exports.object({
   id: external_exports.string().min(1).max(80).regex(/^[A-Za-z][A-Za-z0-9_-]*$/),
@@ -20014,7 +20032,7 @@ var variableSchema = external_exports.object({
   type: external_exports.enum(["fixed", "computed"]),
   base: operandSchema,
   extra: operandSchema
-}).strict().refine((variable) => variable.base.kind === (variable.type === "fixed" ? "number" : "formula"), {
+}).refine((variable) => variable.base.kind === (variable.type === "fixed" ? "number" : "formula"), {
   message: "\u56FA\u5B9A\u53D8\u91CF\u7684\u57FA\u7840\u503C\u5FC5\u987B\u4E3A\u6570\u503C\uFF0C\u53D8\u5316\u53D8\u91CF\u7684\u57FA\u7840\u503C\u5FC5\u987B\u4E3A\u516C\u5F0F\u3002"
 });
 var listSchema = external_exports.array(variableSchema).max(500);
@@ -20121,11 +20139,11 @@ var creativePreferenceSchema = external_exports.object({
   confirmed: external_exports.boolean(),
   enabled: external_exports.boolean(),
   updatedAt: external_exports.string().datetime()
-}).strict();
+});
 var creativePreferencesSchema = external_exports.object({
   enabled: external_exports.boolean(),
   rules: external_exports.array(creativePreferenceSchema).max(100)
-}).strict().superRefine((value, ctx) => {
+}).superRefine((value, ctx) => {
   if (new Set(value.rules.map((rule) => rule.id)).size !== value.rules.length)
     ctx.addIssue({ code: "custom", path: ["rules"], message: "\u521B\u4F5C\u504F\u597D ID \u4E0D\u5F97\u91CD\u590D\u3002" });
 });
@@ -20368,7 +20386,7 @@ var extractionOperationSchema = external_exports.discriminatedUnion("action", [
   external_exports.object({
     action: external_exports.literal("add"),
     aliases: aliasSchema.optional(),
-    continuity: continuitySchema.optional(),
+    continuity: strictContinuitySchema.optional(),
     typeId: identifierSchema,
     dataName: external_exports.string().trim().min(1).max(240),
     keywords: external_exports.array(external_exports.string().trim().min(1).max(240)).max(100).default([]),
@@ -20381,7 +20399,7 @@ var extractionOperationSchema = external_exports.discriminatedUnion("action", [
     rowId: identifierSchema,
     changes: external_exports.object({
       aliases: aliasSchema.optional(),
-      continuity: continuitySchema.optional(),
+      continuity: strictContinuitySchema.optional(),
       dataName: external_exports.string().trim().min(1).max(240).optional(),
       keywords: external_exports.array(external_exports.string().trim().min(1).max(240)).max(100).optional(),
       status: external_exports.enum(MEMORY_ENTRY_STATUSES).optional(),
@@ -20566,7 +20584,7 @@ var summaryBatchInputSchema = external_exports.object({
 });
 var summaryTimestampSchema = storyTimeSchema;
 var summarySliceCandidateSchema = external_exports.object({
-  continuity: continuitySchema.optional(),
+  continuity: strictContinuitySchema.optional(),
   timestamp: summaryTimestampSchema,
   title: external_exports.string().trim().min(1).max(240),
   content: external_exports.string().trim().min(1).max(1e5),
@@ -21273,7 +21291,7 @@ var credentialMetadataSchema = external_exports.object({
   createdAt: external_exports.string().datetime(),
   updatedAt: external_exports.string().datetime(),
   lastUsedAt: external_exports.string().datetime().optional()
-}).strict();
+});
 var credentialCreateSchema = external_exports.object({
   id: identifierSchema.optional(),
   name: external_exports.string().trim().min(1).max(120),
@@ -21477,7 +21495,7 @@ var stageOverviewSourceSchema = external_exports.object({
   batchId: identifierSchema,
   batchNumber: external_exports.number().int().min(1),
   contentHash: external_exports.string().regex(/^[a-f0-9]{16}$/)
-}).strict();
+});
 var stageOverviewSchema = external_exports.object({
   id: identifierSchema,
   sources: external_exports.array(stageOverviewSourceSchema).min(2).max(100),
@@ -21572,7 +21590,7 @@ var TaskBudget = class {
 };
 
 // src/shared/build-info.ts
-var ECHOES_BUILD_INFO = { appVersion: "4.3.0", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
+var ECHOES_BUILD_INFO = { appVersion: "4.3.2", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
 var ECHOES_SERVER_BUILD_INFO = ECHOES_BUILD_INFO;
 function protocolCompatible(value) {
   return value === void 0 || value === API_PROTOCOL_VERSION;
@@ -21589,8 +21607,8 @@ var discussionSettingsSchema = external_exports.object({
     id: identifierSchema,
     name: external_exports.string().trim().min(1).max(200),
     content: external_exports.string().trim().min(1).max(1e5)
-  }).strict()).max(200).default([])
-}).strict().refine(
+  })).max(200).default([])
+}).refine(
   (value) => new Set(value.presets.map((preset) => preset.id)).size === value.presets.length,
   "\u5267\u60C5\u8BA8\u8BBA\u9884\u8BBE ID \u4E0D\u80FD\u91CD\u590D\u3002"
 );
@@ -22362,7 +22380,21 @@ async function requestProvider(rawUrl, options, securityOptions = {}) {
     return response;
   } catch (error62) {
     const code = networkErrorCode(error62);
-    if (["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ERR_INVALID_URL", "EHOSTUNREACH", "ENETUNREACH"].includes(code)) {
+    if ([
+      "ECONNREFUSED",
+      "ENOTFOUND",
+      "EAI_AGAIN",
+      "ERR_INVALID_URL",
+      "EHOSTUNREACH",
+      "ENETUNREACH",
+      "UND_ERR_CONNECT_TIMEOUT",
+      "ERR_TLS_CERT_ALTNAME_INVALID",
+      "DEPTH_ZERO_SELF_SIGNED_CERT",
+      "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      "CERT_HAS_EXPIRED",
+      "CERT_NOT_YET_VALID",
+      "SELF_SIGNED_CERT_IN_CHAIN"
+    ].includes(code)) {
       budget?.refund(options.body);
     }
     throw error62;
@@ -22674,7 +22706,7 @@ var JobManager = class {
     if (options.dedupeKey) {
       const existingId = this.dedupeJobs.get(options.dedupeKey);
       const existing = existingId ? this.jobs.get(existingId) : void 0;
-      if (existing && ["queued", "running"].includes(existing.status)) {
+      if (existing && ["queued", "running"].includes(existing.status) && !this.controllers.get(existing.id)?.signal.aborted) {
         return structuredClone(existing);
       }
     }
@@ -22742,6 +22774,9 @@ var JobManager = class {
     const controller = this.controllers.get(jobId);
     if (controller?.signal.aborted) return false;
     controller?.abort(new Error("Cancelled by user."));
+    for (const [key, id] of this.dedupeJobs) {
+      if (id === jobId) this.dedupeJobs.delete(key);
+    }
     if (this.dispatchedJobs.has(jobId)) {
       this.update(jobId, { message: "Cancelling" });
     } else {
@@ -22776,6 +22811,10 @@ var JobManager = class {
           this.persistenceTarget.filePath = filePath;
         } else {
           this.persistenceTarget = { filePath, degraded: false };
+          try {
+            this.onPersistenceRecovered?.();
+          } catch {
+          }
         }
       } catch (error62) {
         this.reportPersistenceError(error62);
@@ -22795,6 +22834,7 @@ var JobManager = class {
       if (raw !== void 0) this.restoreSnapshot(raw);
     } catch (error62) {
       target.degraded = true;
+      target.loadCorrupted = true;
       this.reportPersistenceError(error62);
       return;
     }
@@ -22810,14 +22850,13 @@ var JobManager = class {
         throw new Error("Invalid job database record.");
       }
     }
-    const guardedQueue = parsed.queuedRequiresRunningCheckpoint === true;
     for (const job of parsed.jobs) {
       if (job.status === "running") {
         job.status = "ambiguous";
         job.message = "Server restarted during provider call";
         job.error = { code: "SERVER_RESTARTED_DURING_PROVIDER_CALL", message: ACTIVE_RESTART_MESSAGE, retryable: false };
         job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-      } else if (!guardedQueue && (job.status === "queued" || job.status === "failed" && job.error?.code === "SERVER_RESTARTED_BEFORE_START")) {
+      } else if (job.status === "queued" || job.status === "failed" && job.error?.code === "SERVER_RESTARTED_BEFORE_START") {
         job.status = "ambiguous";
         job.message = "Provider outcome is ambiguous";
         job.error = {
@@ -22825,11 +22864,6 @@ var JobManager = class {
           message: LEGACY_QUEUED_MESSAGE,
           retryable: false
         };
-        job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-      } else if (job.status === "queued") {
-        job.status = "failed";
-        job.message = "Server restarted before job start";
-        job.error = { code: "SERVER_RESTARTED_BEFORE_START", message: UNSENT_RESTART_MESSAGE, retryable: true };
         job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
       } else if (job.status === "succeeded" && job.result === void 0) {
         job.status = "failed";
@@ -22976,7 +23010,6 @@ var JobManager = class {
   writeSnapshot(filePath) {
     const snapshot = {
       formatVersion: 1,
-      queuedRequiresRunningCheckpoint: true,
       jobs: [...this.jobs.values()].map((job) => {
         const { result: _memoryResult, ...rest } = job;
         const persisted = structuredClone(rest);
@@ -22991,6 +23024,7 @@ var JobManager = class {
     return this.serializeWrite(async () => {
       const target = this.persistenceTarget;
       if (!target) return true;
+      if (target.loadCorrupted) return false;
       try {
         await this.writeSnapshot(target.filePath);
         if (target.degraded) {
@@ -23073,18 +23107,33 @@ function orderedEndpoints(endpoints, resumeAfterEndpointId) {
 }
 function providerError(error62) {
   if (error62 instanceof RetrievalProviderError) return error62;
+  const details = error62;
   return new RetrievalProviderError(
     error62 instanceof Error ? error62.message : String(error62),
-    { ambiguous: false }
+    {
+      ambiguous: false,
+      ...typeof details?.status === "number" ? { status: details.status } : {},
+      ...typeof details?.retryable === "boolean" ? { retryable: details.retryable } : {},
+      ...typeof details?.code === "string" ? { code: details.code } : {}
+    }
   );
+}
+function isTransientProviderError(error62) {
+  if (error62.options.retryable !== void 0) return error62.options.retryable;
+  const status = error62.options.status;
+  if (status !== void 0) return status === 429 || status >= 500;
+  const code = error62.options.code ?? "";
+  if (code.startsWith("PROVIDER_URL_")) return false;
+  return code === "PROVIDER_CONNECTION_FAILED";
 }
 async function runEndpointChain(options) {
   const endpoints = orderedEndpoints(options.endpoints, options.resumeAfterEndpointId);
   const attempts = [];
   if (endpoints.length === 0) {
-    return { state: "failed", attempts, message: "No enabled provider endpoint is available." };
+    return { state: "failed", attempts, retryable: false, message: "No enabled provider endpoint is available." };
   }
   let ambiguousAttempt;
+  let anyRetryable = false;
   for (const [index, endpoint] of endpoints.entries()) {
     if (options.signal?.aborted) {
       if (ambiguousAttempt) break;
@@ -23092,6 +23141,7 @@ async function runEndpointChain(options) {
     }
     const configKey = endpointConfigKey(endpoint);
     if (options.health?.isOpen(endpoint.id, Date.now(), configKey)) {
+      anyRetryable = true;
       attempts.push({
         endpointId: endpoint.id,
         endpointName: endpoint.name,
@@ -23131,6 +23181,7 @@ async function runEndpointChain(options) {
       };
       attempts.push(attempt);
       if (!ambiguous) {
+        if (isTransientProviderError(error62)) anyRetryable = true;
         options.health?.fail(endpoint.id, Date.now(), configKey);
         continue;
       }
@@ -23166,6 +23217,7 @@ async function runEndpointChain(options) {
   return {
     state: "failed",
     attempts,
+    retryable: anyRetryable,
     message: attempts.at(-1)?.message ?? "All enabled provider endpoints failed."
   };
 }
@@ -23524,7 +23576,7 @@ async function requestStructuredCompletion(options) {
         for (const line of lines) {
           const event = parseEventLine(line);
           usage = event.usage ?? usage;
-          finishReason = event.finishReason ?? finishReason;
+          finishReason = event.finishReason || finishReason;
           content += event.content;
           if (event.content) options.onDelta?.(event.content);
           if (event.done) {
@@ -23538,7 +23590,7 @@ async function requestStructuredCompletion(options) {
       if (!completed && buffer.trim()) {
         const event = parseEventLine(buffer);
         usage = event.usage ?? usage;
-        finishReason = event.finishReason ?? finishReason;
+        finishReason = event.finishReason || finishReason;
         content += event.content;
         if (event.content) options.onDelta?.(event.content);
         completed ||= event.done;
@@ -24055,6 +24107,12 @@ var RetrievalService = class {
         });
       } catch (error62) {
         if (context.signal.aborted || !(error62 instanceof TaskBudgetExceededError)) throw error62;
+        if (summary.vectorized === 0) {
+          throw Object.assign(
+            new Error(`${error62.message} \u5355\u6279\u5D4C\u5165\u6587\u672C\u5DF2\u8D85\u51FA\u5F53\u524D\u4EFB\u52A1\u9884\u7B97\uFF0C\u8BF7\u63D0\u9AD8\u4EFB\u52A1\u9884\u7B97\u6216\u51CF\u5C0F\u5355\u6279\u5D4C\u5165\u6570\u91CF\u540E\u91CD\u8BD5\u3002`),
+            { statusCode: 400, code: "TASK_BUDGET_SINGLE_BATCH_EXCEEDED", retryable: false }
+          );
+        }
         pause = { reason: "budget", message: error62.message };
         break;
       }
@@ -24075,7 +24133,10 @@ var RetrievalService = class {
         continue;
       }
       const state = result.state === "ambiguous" ? "ambiguous" : "failed";
-      await this.store.markVectorState(ids, state);
+      const unreadyIds = documents.filter((document) => document.vectorState !== "ready").map((document) => document.documentId);
+      if (unreadyIds.length > 0) {
+        await this.store.markVectorState(unreadyIds, state);
+      }
       summary.pending -= ids.length;
       if (state === "ambiguous") summary.ambiguous += ids.length;
       else summary.failed += ids.length;
@@ -24257,7 +24318,7 @@ var RetrievalService = class {
     };
     if (previousStatus) rerankStatus = this.mergeBranchStatus(previousStatus, rerankStatus);
     if (rerank.state === "succeeded" && rerank.value) {
-      const hits = applyRerankScores(fusedHits, rerank.value.filter((score) => score.index < candidates.length), fusedHits.length, {
+      const hits = applyRerankScores(candidates, rerank.value.filter((score) => score.index < candidates.length), candidates.length, {
         ...request.sourceWeights ? { sourceWeights: request.sourceWeights } : {},
         ...request.flagRules ? { flagRules: request.flagRules } : {},
         ...request.flagAssignments ? { flagAssignments: request.flagAssignments } : {}
@@ -24889,7 +24950,8 @@ var RetrievalStore = class {
     if (options.excludeSourceIds?.length) {
       filters.push(`NOT (${inFilter("source_id", options.excludeSourceIds)})`);
     }
-    const rows = await table.vectorSearch(options.queryVector).distanceType("cosine").where(filters.join(" AND ")).limit(options.limit).toArray();
+    const rawLimit = Math.min(options.limit * 3, options.limit + 100);
+    const rows = await table.vectorSearch(options.queryVector).distanceType("cosine").where(filters.join(" AND ")).limit(rawLimit).toArray();
     const documentIds = rows.map((row) => String(row.document_id));
     const documents = new Map((await this.getDocuments(documentIds)).map((document) => [document.documentId, document]));
     return rows.flatMap((row) => {
@@ -24898,7 +24960,7 @@ var RetrievalStore = class {
       if (!document || document.vectorState !== "ready" || !allowedCollections.has(document.collectionId) || excludedSources.has(document.sourceId) || document.collectionId !== String(record2.collection_id) || document.sourceId !== String(record2.source_id) || collections.get(document.collectionId)?.embeddingSpaceId !== options.embeddingSpaceId || document.contentHash !== String(record2.content_hash)) return [];
       const distance = Number(record2._distance ?? 1);
       return [{ document, score: Number.isFinite(distance) ? 1 - distance : 0 }];
-    });
+    }).slice(0, options.limit);
   }
   async deleteDocuments(documentIds) {
     if (documentIds.length === 0) return 0;
@@ -25112,8 +25174,25 @@ var RetrievalStore = class {
   }
   async writeManifest(manifest) {
     const temporaryPath = `${this.manifestPath}.${process.pid}.${(0, import_node_crypto4.randomUUID)()}.tmp`;
-    await (0, import_promises3.writeFile)(temporaryPath, JSON.stringify(manifest, null, 2), "utf8");
-    await (0, import_promises3.rename)(temporaryPath, this.manifestPath);
+    try {
+      await (0, import_promises3.writeFile)(temporaryPath, JSON.stringify(manifest, null, 2), "utf8");
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        try {
+          await (0, import_promises3.rename)(temporaryPath, this.manifestPath);
+          return;
+        } catch (error62) {
+          const code = error62?.code;
+          if ((code === "EPERM" || code === "EBUSY" || code === "EACCES") && attempt < 3) {
+            await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+            continue;
+          }
+          throw error62;
+        }
+      }
+    } catch (error62) {
+      await (0, import_promises3.rm)(temporaryPath, { force: true }).catch(() => void 0);
+      throw error62;
+    }
   }
   serialize(operation) {
     const result = this.writeChain.then(operation, operation);
@@ -25142,7 +25221,19 @@ async function writeCredentialFileAtomically(filePath, contents, writer = nodeCr
   const temporary = `${filePath}.${process.pid}.${(0, import_node_crypto5.randomUUID)()}.tmp`;
   try {
     await writer.writeFile(temporary, contents, { encoding: "utf8", mode: 384 });
-    await writer.rename(temporary, filePath);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try {
+        await writer.rename(temporary, filePath);
+        return;
+      } catch (error62) {
+        const code = error62?.code;
+        if ((code === "EPERM" || code === "EBUSY" || code === "EACCES") && attempt < 3) {
+          await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+          continue;
+        }
+        throw error62;
+      }
+    }
   } catch (error62) {
     await writer.unlink(temporary).catch(() => void 0);
     throw error62;
@@ -26094,6 +26185,10 @@ async function evaluateExtractionOperations(rawOperations, options) {
           effective = rest;
         } else if (effective.action === "update") {
           const { continuity: _ignored, ...restChanges } = effective.changes;
+          if (Object.keys(restChanges).length === 0) {
+            options.onProgress?.(index + 1, rawOperations.length);
+            continue;
+          }
           effective = { ...effective, changes: restChanges };
         }
       }
@@ -26688,7 +26783,8 @@ var ExtractionService = class {
     if (generated.state !== "succeeded" || !generated.value) {
       throw Object.assign(new Error(generated.message ?? "All generation endpoints failed."), {
         statusCode: 502,
-        code: "GENERATION_ENDPOINTS_FAILED"
+        code: "GENERATION_ENDPOINTS_FAILED",
+        retryable: Boolean(generated.retryable)
       });
     }
     context.report(0.8, "Validating proposed memory operations");
@@ -27030,7 +27126,11 @@ var SummaryService = class {
     };
     if (generated.state === "ambiguous") throw new AmbiguousJobError(generated.message ?? "Provider outcome is uncertain.");
     if (generated.state !== "succeeded" || !generated.value) {
-      throw new Error(generated.message ?? "Batch summary generation failed.");
+      throw Object.assign(new Error(generated.message ?? "Batch summary generation failed."), {
+        statusCode: 502,
+        code: "GENERATION_ENDPOINTS_FAILED",
+        retryable: Boolean(generated.retryable)
+      });
     }
     const parsed = batchOverviewPayloadSchema.parse(await parseConfiguredProviderJson(generated.value, "\u6279\u6B21\u603B\u7ED3", "content", request.businessRegex, context.signal));
     context.report(0.99, "Validated batch summary");
@@ -27107,7 +27207,8 @@ var SummaryService = class {
     if (generated.state !== "succeeded" || !generated.value) {
       throw Object.assign(new Error(generated.message ?? "All generation endpoints failed."), {
         statusCode: 502,
-        code: "GENERATION_ENDPOINTS_FAILED"
+        code: "GENERATION_ENDPOINTS_FAILED",
+        retryable: Boolean(generated.retryable)
       });
     }
     context.report(0.82, "Validating summary slices");
@@ -27175,13 +27276,15 @@ function statusSlot(container, segment, path8, writing, clampWriteIndex = false)
       throw new StatusValidationError(`The append marker cannot be deleted: ${path8.join(".")}.`);
     }
     const rawIndex = segment === "-" ? container.length : Number(segment);
-    const index2 = writing && clampWriteIndex && Number.isSafeInteger(rawIndex) && rawIndex > container.length ? container.length : rawIndex;
+    const clampedAppend = writing && clampWriteIndex && segment !== "-" && Number.isSafeInteger(rawIndex) && rawIndex > container.length;
+    const index2 = clampedAppend ? container.length : rawIndex;
     if (!Number.isSafeInteger(index2) || index2 > container.length || !writing && index2 === container.length) {
       if (!writing) return void 0;
       throw new StatusValidationError(`Status list index is out of range: ${path8.join(".")}.`);
     }
     return {
       value: container[index2],
+      clampedAppend,
       set: (value) => {
         container[index2] = value;
       },
@@ -27218,6 +27321,7 @@ function statusSlot(container, segment, path8, writing, clampWriteIndex = false)
 function setAtPath(root, path8, value, clampWriteIndex = false) {
   let cursor = root;
   let parent;
+  const normalizedPath = [...path8];
   for (const [index, segment] of path8.entries()) {
     if (segment === "-" && parent && isObject3(cursor) && Object.keys(cursor).length === 0) {
       const list = [];
@@ -27225,9 +27329,10 @@ function setAtPath(root, path8, value, clampWriteIndex = false) {
       cursor = list;
     }
     const slot = statusSlot(cursor, segment, path8.slice(0, index + 1), true, clampWriteIndex);
+    if (slot.clampedAppend) normalizedPath[index] = "-";
     if (index === path8.length - 1) {
       slot.set(structuredClone(value));
-      return;
+      return normalizedPath;
     }
     parent = slot;
     if (slot.value === void 0) {
@@ -27240,6 +27345,7 @@ function setAtPath(root, path8, value, clampWriteIndex = false) {
       throw new StatusValidationError(`Cannot descend through non-object status path: ${path8.join(".")}.`);
     }
   }
+  return normalizedPath;
 }
 function deleteAtPath(root, path8) {
   let cursor = root;
@@ -27392,6 +27498,27 @@ function coerceDeclaredTypes(next, baseState, validation) {
 }
 function applyStatusOperationsResilient(options) {
   const evidence = new Set(options.evidenceMessageIds);
+  try {
+    const batchCandidate = structuredClone(options.baseState);
+    const batchApplied = [];
+    for (const operation of options.operations) {
+      assertPath(operation.path);
+      if (operation.evidenceMessageIds.length === 0 || operation.evidenceMessageIds.some((id) => !evidence.has(id))) {
+        throw new StatusValidationError("Operation cites evidence outside this update.");
+      }
+      if (operation.op === "set") {
+        const normalizedPath = setAtPath(batchCandidate, operation.path, operation.value, true);
+        batchApplied.push(normalizedPath.some((segment, idx) => segment !== operation.path[idx]) ? { ...operation, path: normalizedPath } : operation);
+      } else {
+        deleteAtPath(batchCandidate, operation.path);
+        batchApplied.push(operation);
+      }
+    }
+    coerceDeclaredTypes(batchCandidate, options.baseState, options.validation);
+    validateStatusState(batchCandidate, options.baseState, options.validation, true);
+    return { state: batchCandidate, applied: batchApplied, skipped: [] };
+  } catch {
+  }
   let current = structuredClone(options.baseState);
   const applied = [];
   const skipped = [];
@@ -27403,12 +27530,19 @@ function applyStatusOperationsResilient(options) {
       if (operation.evidenceMessageIds.length === 0 || operation.evidenceMessageIds.some((id) => !evidence.has(id))) {
         throw new StatusValidationError("Operation cites evidence outside this update.");
       }
-      if (operation.op === "set") setAtPath(candidate, operation.path, operation.value, true);
-      else deleteAtPath(candidate, operation.path);
+      let recorded = operation;
+      if (operation.op === "set") {
+        const normalizedPath = setAtPath(candidate, operation.path, operation.value, true);
+        if (normalizedPath.some((segment, idx) => segment !== operation.path[idx])) {
+          recorded = { ...operation, path: normalizedPath };
+        }
+      } else {
+        deleteAtPath(candidate, operation.path);
+      }
       coerceDeclaredTypes(candidate, options.baseState, options.validation);
       validateStatusState(candidate, options.baseState, options.validation, true);
       current = candidate;
-      applied.push(operation);
+      applied.push(recorded);
     } catch (error62) {
       const reason = error62 instanceof Error ? error62.message : String(error62);
       if (!firstError && error62 instanceof StatusValidationError) firstError = error62;
@@ -27491,7 +27625,8 @@ var StatusService = class {
     if (generated.state !== "succeeded" || !generated.value) {
       throw Object.assign(new Error(generated.message ?? "All status generation endpoints failed."), {
         statusCode: 502,
-        code: "STATUS_ENDPOINTS_FAILED"
+        code: "STATUS_ENDPOINTS_FAILED",
+        retryable: Boolean(generated.retryable)
       });
     }
     context.report(0.82, "Validating status update");
