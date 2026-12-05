@@ -20350,6 +20350,7 @@ var structuredMemoryCatalogSchema = external_exports.object({
     enabled: external_exports.boolean().default(false)
   }).default({ enabled: false }),
   lastProcessedMessageId: external_exports.string().max(240).optional(),
+  lastProcessedMessageHash: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
   updatedAt: external_exports.string().datetime()
 }).superRefine((catalog, context) => {
   const typeIds = catalog.types.map((type) => type.id);
@@ -21590,7 +21591,7 @@ var TaskBudget = class {
 };
 
 // src/shared/build-info.ts
-var ECHOES_BUILD_INFO = { appVersion: "4.3.2", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
+var ECHOES_BUILD_INFO = { appVersion: "4.3.3", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
 var ECHOES_SERVER_BUILD_INFO = ECHOES_BUILD_INFO;
 function protocolCompatible(value) {
   return value === void 0 || value === API_PROTOCOL_VERSION;
@@ -21886,8 +21887,7 @@ function registerRoutes(options) {
       const input2 = retrievalUpsertRequestSchema.parse(request.body);
       const job = await runtime.jobs.create(
         "retrieval-document-upsert",
-        (context) => retrieval(runtime).upsert(input2, context),
-        { dedupeKey: retrievalFingerprint("document-upsert", input2) }
+        (context) => retrieval(runtime).upsert(input2, context)
       );
       response.status(202).json({ job });
     })
@@ -21902,8 +21902,7 @@ function registerRoutes(options) {
         async (context) => {
           context.report(0.1, "Deleting documents");
           return { deleted: await retrieval(runtime).deleteDocuments(input2.documentIds) };
-        },
-        { dedupeKey: retrievalFingerprint("document-delete", input2) }
+        }
       );
       response.status(202).json({ job });
     })
@@ -21931,8 +21930,7 @@ function registerRoutes(options) {
       const input2 = retrievalDocumentSyncRequestSchema.parse(request.body);
       const job = await runtime.jobs.create(
         "retrieval-document-sync",
-        (context) => retrieval(runtime).syncDocuments(input2, context),
-        { dedupeKey: retrievalFingerprint("document-sync", input2) }
+        (context) => retrieval(runtime).syncDocuments(input2, context)
       );
       response.status(202).json({ job });
     })
@@ -22253,6 +22251,28 @@ function networkErrorCode(error62) {
   const cause = error62?.cause;
   return typeof cause?.code === "string" ? cause.code : "";
 }
+var DEFINITIVE_PRECONNECT_ERROR_CODES = /* @__PURE__ */ new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ERR_INVALID_URL",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "CERT_HAS_EXPIRED",
+  "CERT_NOT_YET_VALID",
+  "SELF_SIGNED_CERT_IN_CHAIN"
+]);
+function definitivePreconnectCode(error62) {
+  const code = networkErrorCode(error62);
+  if (DEFINITIVE_PRECONNECT_ERROR_CODES.has(code)) return code;
+  const native = error62;
+  if (code === "ECONNRESET" && (native?.syscall ?? native?.cause?.syscall) === "connect") return code;
+  return void 0;
+}
 function responseHeaders(raw) {
   const headers = new Headers();
   for (const [name, value] of Object.entries(raw)) {
@@ -22379,22 +22399,7 @@ async function requestProvider(rawUrl, options, securityOptions = {}) {
     }
     return response;
   } catch (error62) {
-    const code = networkErrorCode(error62);
-    if ([
-      "ECONNREFUSED",
-      "ENOTFOUND",
-      "EAI_AGAIN",
-      "ERR_INVALID_URL",
-      "EHOSTUNREACH",
-      "ENETUNREACH",
-      "UND_ERR_CONNECT_TIMEOUT",
-      "ERR_TLS_CERT_ALTNAME_INVALID",
-      "DEPTH_ZERO_SELF_SIGNED_CERT",
-      "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-      "CERT_HAS_EXPIRED",
-      "CERT_NOT_YET_VALID",
-      "SELF_SIGNED_CERT_IN_CHAIN"
-    ].includes(code)) {
+    if (definitivePreconnectCode(error62)) {
       budget?.refund(options.body);
     }
     throw error62;
@@ -23134,6 +23139,7 @@ async function runEndpointChain(options) {
   }
   let ambiguousAttempt;
   let anyRetryable = false;
+  let completedNonRetryable = false;
   for (const [index, endpoint] of endpoints.entries()) {
     if (options.signal?.aborted) {
       if (ambiguousAttempt) break;
@@ -23182,6 +23188,9 @@ async function runEndpointChain(options) {
       attempts.push(attempt);
       if (!ambiguous) {
         if (isTransientProviderError(error62)) anyRetryable = true;
+        else if (error62.options.status !== void 0 && error62.options.status >= 200 && error62.options.status < 300) {
+          completedNonRetryable = true;
+        }
         options.health?.fail(endpoint.id, Date.now(), configKey);
         continue;
       }
@@ -23217,7 +23226,7 @@ async function runEndpointChain(options) {
   return {
     state: "failed",
     attempts,
-    retryable: anyRetryable,
+    retryable: anyRetryable && !completedNonRetryable,
     message: attempts.at(-1)?.message ?? "All enabled provider endpoints failed."
   };
 }
@@ -23317,9 +23326,8 @@ function applyRerankScores(hits, scores, limit, options = {}) {
       scoreSteps: score.steps
     });
   }
-  const remaining = hits.map((hit, index) => ({ hit, index })).filter(({ index }) => !seen.has(index)).map(({ hit }) => hit);
   reranked.sort((left, right) => (right.weightedScore ?? 0) - (left.weightedScore ?? 0) || (right.rerankScore ?? Number.NEGATIVE_INFINITY) - (left.rerankScore ?? Number.NEGATIVE_INFINITY) || (left.sourceOrder ?? Number.MAX_SAFE_INTEGER) - (right.sourceOrder ?? Number.MAX_SAFE_INTEGER) || left.document.documentId.localeCompare(right.document.documentId));
-  return [...reranked, ...remaining].slice(0, limit);
+  return reranked.slice(0, limit);
 }
 
 // src/server/security/abort-signal.ts
@@ -23350,7 +23358,7 @@ function combineAbortSignals(signals) {
 // src/server/providers/openai-compatible.ts
 var ProviderCallError = class extends RetrievalProviderError {
   constructor(message, status, retryable, ambiguous = false) {
-    super(message, { ambiguous, status, code: status === 200 ? "INVALID_PROVIDER_RESPONSE" : `PROVIDER_HTTP_${status}` });
+    super(message, { ambiguous, status, retryable, code: status === 200 ? "INVALID_PROVIDER_RESPONSE" : `PROVIDER_HTTP_${status}` });
     this.status = status;
     this.retryable = retryable;
     this.name = "ProviderCallError";
@@ -23361,21 +23369,6 @@ var ProviderCallError = class extends RetrievalProviderError {
   code;
 };
 var VERSIONED_API_PATH = /\/v\d+(?:(?:beta|alpha)\d*)?(?:\/openai)?$/i;
-var DEFINITIVE_PRECONNECT_ERROR_CODES = /* @__PURE__ */ new Set([
-  "ECONNREFUSED",
-  "ENOTFOUND",
-  "EAI_AGAIN",
-  "ERR_INVALID_URL",
-  "EHOSTUNREACH",
-  "ENETUNREACH",
-  "UND_ERR_CONNECT_TIMEOUT",
-  "DEPTH_ZERO_SELF_SIGNED_CERT",
-  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-  "ERR_TLS_CERT_ALTNAME_INVALID",
-  "CERT_HAS_EXPIRED",
-  "CERT_NOT_YET_VALID",
-  "SELF_SIGNED_CERT_IN_CHAIN"
-]);
 function resolveOpenAiEndpointUrl(baseUrl, suffix, alreadyEndsPattern) {
   const trimmed = baseUrl.trim();
   if (trimmed.endsWith("#")) return trimmed.slice(0, -1);
@@ -23645,11 +23638,11 @@ async function requestStructuredCompletion(options) {
         code: "PROVIDER_RESPONSE_TOO_LARGE"
       });
     }
-    const code = networkErrorCode(error62);
-    if (!response && DEFINITIVE_PRECONNECT_ERROR_CODES.has(code)) {
+    const code = !response && definitivePreconnectCode(error62);
+    if (code) {
       throw new RetrievalProviderError(
-        `Provider connection failed before a response was accepted${code ? ` (${code})` : ""}.`,
-        { ambiguous: false, code: code || "PROVIDER_CONNECTION_FAILED" }
+        `Provider connection failed before a response was accepted (${code}).`,
+        { ambiguous: false, retryable: true, code }
       );
     }
     const detail = error62 instanceof Error ? error62.message : String(error62);
@@ -23670,21 +23663,6 @@ async function requestStructuredCompletion(options) {
 // src/server/retrieval/retrieval-provider.ts
 var MAX_EMBEDDING_RESPONSE_BYTES = 256 * 1024 * 1024;
 var VERSIONED_API_PATH2 = /\/v\d+(?:(?:beta|alpha)\d*)?(?:\/openai)?$/i;
-var DEFINITIVE_PRECONNECT_ERROR_CODES2 = /* @__PURE__ */ new Set([
-  "ECONNREFUSED",
-  "ENOTFOUND",
-  "EAI_AGAIN",
-  "ERR_INVALID_URL",
-  "EHOSTUNREACH",
-  "ENETUNREACH",
-  "UND_ERR_CONNECT_TIMEOUT",
-  "DEPTH_ZERO_SELF_SIGNED_CERT",
-  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-  "ERR_TLS_CERT_ALTNAME_INVALID",
-  "CERT_HAS_EXPIRED",
-  "CERT_NOT_YET_VALID",
-  "SELF_SIGNED_CERT_IN_CHAIN"
-]);
 function embeddingUrl(baseUrl) {
   return resolveOpenAiEndpointUrl(baseUrl, "embeddings", /\/embeddings$/i);
 }
@@ -23770,11 +23748,11 @@ async function providerJson(options) {
         code: "PROVIDER_RESPONSE_TOO_LARGE"
       });
     }
-    const code = networkErrorCode(error62);
-    if (!response && DEFINITIVE_PRECONNECT_ERROR_CODES2.has(code)) {
+    const code = !response && definitivePreconnectCode(error62);
+    if (code) {
       throw new RetrievalProviderError(
-        `Provider connection failed before a response was accepted${code ? ` (${code})` : ""}.`,
-        { ambiguous: false, code: code || "PROVIDER_CONNECTION_FAILED" }
+        `Provider connection failed before a response was accepted (${code}).`,
+        { ambiguous: false, retryable: true, code }
       );
     }
     throw new RetrievalProviderError(
@@ -24744,6 +24722,9 @@ var RetrievalStore = class {
           { statusCode: 409 }
         );
       }
+      if (!manifest.collections.some((collection2) => collection2.embeddingSpaceId === input2.embeddingSpaceId)) {
+        await this.dropVectorTable(input2.embeddingSpaceId);
+      }
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const collection = { ...input2, createdAt: now, updatedAt: now };
       manifest.collections.push(collection);
@@ -24754,13 +24735,20 @@ var RetrievalStore = class {
   async deleteCollection(collectionId) {
     return this.serialize(async () => {
       const manifest = await this.readManifest();
-      if (!manifest.collections.some((collection) => collection.id === collectionId)) return false;
+      const collection = manifest.collections.find((item) => item.id === collectionId);
+      if (!collection) return false;
       const documents = await this.documentsTable();
-      for await (const batch of this.documentBatches([collectionId], 500)) {
-        await this.deleteVectors(batch.map((document) => document.documentId));
-      }
+      let cursor;
+      do {
+        const batch = await this.documentManifest(collectionId, cursor);
+        await this.deleteVectors(batch.documents.map((document) => document.documentId));
+        cursor = batch.nextAfterDocumentId;
+      } while (cursor !== void 0);
       await documents.delete(`collection_id = ${sqlString(collectionId)}`);
-      manifest.collections = manifest.collections.filter((collection) => collection.id !== collectionId);
+      manifest.collections = manifest.collections.filter((item) => item.id !== collectionId);
+      if (!manifest.collections.some((item) => item.embeddingSpaceId === collection.embeddingSpaceId)) {
+        await this.dropVectorTable(collection.embeddingSpaceId);
+      }
       await this.writeManifest(manifest);
       return true;
     });
@@ -24778,7 +24766,15 @@ var RetrievalStore = class {
       if (new Set(ids).size !== ids.length) {
         throw Object.assign(new Error("A document batch contains duplicate identities."), { statusCode: 400 });
       }
-      const existing = new Map((await this.getDocuments(ids)).map((document) => [document.documentId, document]));
+      const existing = /* @__PURE__ */ new Map();
+      for (const row of await this.documentRows(ids)) {
+        const id = String(row.document_id);
+        try {
+          existing.set(id, toDocument(row));
+        } catch {
+          existing.set(id, null);
+        }
+      }
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const documents = [];
       const needsEmbedding = [];
@@ -24802,7 +24798,7 @@ var RetrievalStore = class {
           updatedAt: sameDocument && previous ? previous.updatedAt : now
         };
         documents.push(document);
-        if (!previous) created += 1;
+        if (previous === void 0) created += 1;
         else if (sameDocument) unchanged += 1;
         else updated += 1;
         if (!previous || !reusableVector || previous.vectorState !== "ready") needsEmbedding.push(document);
@@ -24890,10 +24886,12 @@ var RetrievalStore = class {
     });
   }
   async getDocuments(documentIds) {
+    return (await this.documentRows(documentIds)).map(toDocument);
+  }
+  async documentRows(documentIds) {
     if (documentIds.length === 0) return [];
     const table = await this.documentsTable();
-    const rows = await table.query().where(inFilter("document_id", documentIds)).limit(documentIds.length).toArray();
-    return rows.map((row) => toDocument(row));
+    return table.query().where(inFilter("document_id", documentIds)).limit(documentIds.length).toArray();
   }
   async scanDocuments(collectionIds, batchSize = 100) {
     const documents = [];
@@ -24965,11 +24963,12 @@ var RetrievalStore = class {
   async deleteDocuments(documentIds) {
     if (documentIds.length === 0) return 0;
     return this.serialize(async () => {
-      const existing = await this.getDocuments(documentIds);
       const table = await this.documentsTable();
-      await table.delete(inFilter("document_id", documentIds));
+      const filter = inFilter("document_id", documentIds);
+      const count = await table.countRows(filter);
       await this.deleteVectors(documentIds);
-      return existing.length;
+      await table.delete(filter);
+      return count;
     });
   }
   /** Raw ownership scan also works when a document body/tags or an old schema is unreadable. */
@@ -25131,6 +25130,11 @@ var RetrievalStore = class {
   async documentsTable() {
     await this.initialize();
     return this.connection.openTable(DOCUMENT_TABLE);
+  }
+  async dropVectorTable(embeddingSpaceId) {
+    await this.initialize();
+    const name = vectorTableName(embeddingSpaceId);
+    if ((await this.connection.tableNames()).includes(name)) await this.connection.dropTable(name);
   }
   async openVectorTable(embeddingSpaceId) {
     await this.initialize();
@@ -25371,7 +25375,10 @@ var CredentialStore = class {
   async repairPermissions() {
     const permissions = await this.permissions();
     if (!permissions.exists || process.platform === "win32") return false;
-    await (0, import_promises4.chmod)(this.filePath, 384).catch(() => void 0);
+    await (0, import_promises4.chmod)(this.filePath, 384);
+    if ((await this.permissions()).mode !== 384) {
+      throw new Error("Credential file permissions could not be verified as 0600 after repair.");
+    }
     return true;
   }
   async read() {
@@ -26150,15 +26157,17 @@ async function evaluateExtractionOperations(rawOperations, options) {
   });
   const deletedRowIds = new Set(options.mode === "cleaning" ? proposed.flatMap(({ operation }, index) => {
     if (operation?.action !== "delete" || !types.has(operation.typeId)) return [];
-    const allowedPool = options.manualIndexes?.has(index) ? options.rows : options.selectedRows;
+    const opIndex = options.operationIndexes?.[index] ?? index;
+    const allowedPool = options.manualIndexes?.has(opIndex) ? options.rows : options.selectedRows;
     return allowedPool.some((row) => row.id === operation.rowId && row.typeId === operation.typeId) ? [operation.rowId] : [];
   }) : []);
   for (const [index, { candidate, operation, reason: parseReason }] of proposed.entries()) {
+    const opIndex = options.operationIndexes?.[index] ?? index;
     options.signal?.throwIfAborted();
     if (!operation) {
       const reason = parseReason ?? "Invalid extraction operation.";
-      rejectedOperations.push({ operation: candidate, reason });
-      reviewItems.push({ index, state: "rejected", operation: candidate, reason });
+      rejectedOperations.push({ index: opIndex, operation: candidate, reason });
+      reviewItems.push({ index: opIndex, state: "rejected", operation: candidate, reason });
       options.onProgress?.(index + 1, rawOperations.length);
       continue;
     }
@@ -26169,7 +26178,7 @@ async function evaluateExtractionOperations(rawOperations, options) {
       for (const row of changedRows) indexedRows.set(row.id, row);
     }
     options.signal?.throwIfAborted();
-    const manual = options.manualIndexes?.has(index) === true;
+    const manual = options.manualIndexes?.has(opIndex) === true;
     try {
       let effective = operation;
       const targetType = types.get(effective.typeId);
@@ -26257,11 +26266,11 @@ async function evaluateExtractionOperations(rawOperations, options) {
       }
       validateOperation(effective, types, simulatedRows, options.messageIds, options.rows, nextPendingId, identityRows);
       operations.push(effective);
-      reviewItems.push({ index, state: "valid", operation: effective });
+      reviewItems.push({ index: opIndex, state: "valid", operation: effective });
     } catch (error62) {
       const reason = error62 instanceof Error ? error62.message : String(error62);
-      rejectedOperations.push({ operation, reason });
-      reviewItems.push({ index, state: "rejected", operation, reason });
+      rejectedOperations.push({ index: opIndex, operation, reason });
+      reviewItems.push({ index: opIndex, state: "rejected", operation, reason });
     }
     options.onProgress?.(index + 1, rawOperations.length);
   }
@@ -27874,8 +27883,8 @@ var SystemService = class {
     for (const kind of request.kinds) {
       signal?.throwIfAborted();
       if (kind === "credential_permissions") {
-        await this.options.credentials.repairPermissions();
-        completed.push(kind);
+        if (await this.options.credentials.repairPermissions()) completed.push(kind);
+        else skipped.push({ kind, reason: process.platform === "win32" ? "POSIX file permissions do not apply on Windows." : "Credential file does not exist." });
       } else if (kind === "orphan_credentials") {
         const ids = request.orphanCredentialIds ?? [];
         if (ids.length === 0) skipped.push({ kind, reason: "No orphan credential IDs were supplied." });
@@ -27989,7 +27998,7 @@ var UserRuntimeRegistry = class {
     const runtimes2 = await Promise.allSettled(this.runtimes.values());
     await Promise.all(
       runtimes2.flatMap(
-        (runtime) => runtime.status === "fulfilled" ? [runtime.value.jobs.flush()] : []
+        (runtime) => runtime.status === "fulfilled" ? [runtime.value.jobs.flush(), runtime.value.credentials.flushUsage()] : []
       )
     );
   }

@@ -170,10 +170,10 @@ async function installDependencies() {
   return state;
 }
 
-function limitedStatus() {
+function limitedStatus(protocol) {
   return {
     build,
-    protocolCompatible: true,
+    protocolCompatible: protocol === undefined || (Number.isInteger(protocol) && protocol === build.apiProtocolVersion),
     platform: {
       node: process.versions.node,
       platform: process.platform,
@@ -214,10 +214,13 @@ async function init(router) {
       process.env.ECHOES_BOOTSTRAP_STATE = "degraded";
       process.env.ECHOES_BOOTSTRAP_MESSAGE = bootstrapState.message;
     }
-    router.get("/system/status", (_request, response) => response.json(limitedStatus()));
-    router.post("/system/diagnostics", (_request, response) => {
+    router.get("/system/status", (request, response) => {
+      const rawProtocol = request.headers?.["x-echoes-api-protocol"];
+      response.json(limitedStatus(rawProtocol === undefined ? undefined : Number(rawProtocol)));
+    });
+    router.post("/system/diagnostics", (request, response) => {
       const now = new Date().toISOString();
-      const status = limitedStatus();
+      const status = limitedStatus(request.body?.clientProtocol);
       const checks = [{
         id: "bootstrap_dependency",
         title: "Server dependencies",
