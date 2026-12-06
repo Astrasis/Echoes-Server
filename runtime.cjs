@@ -21591,7 +21591,7 @@ var TaskBudget = class {
 };
 
 // src/shared/build-info.ts
-var ECHOES_BUILD_INFO = { appVersion: "4.3.3", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
+var ECHOES_BUILD_INFO = { appVersion: "4.3.6", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
 var ECHOES_SERVER_BUILD_INFO = ECHOES_BUILD_INFO;
 function protocolCompatible(value) {
   return value === void 0 || value === API_PROTOCOL_VERSION;
@@ -22382,6 +22382,11 @@ async function requestProvider(rawUrl, options, securityOptions = {}) {
   const target = await resolveProviderTarget(rawUrl, securityOptions);
   const budget = activeTaskBudget.getStore();
   budget?.reserve(options.body);
+  if (options.signal.aborted) {
+    budget?.refund(options.body);
+    throw options.signal.reason ?? new Error("Provider request was cancelled.");
+  }
+  options.onDispatched?.();
   try {
     if (target.addresses.length > 0) {
       return await pinnedRequest(target, options);
@@ -22496,8 +22501,7 @@ function errorField(value) {
 function redactSecretText(value, secrets = []) {
   const bounded = value.length > MAX_ERROR_CHARACTERS ? value.slice(0, MAX_ERROR_CHARACTERS) : value;
   const masked = redact(bounded, secrets);
-  if (masked !== null) return masked;
-  return bounded.replace(/Bearer\s+[^\s"'<>]+/gi, "Bearer [REDACTED]").replace(/sk-[a-zA-Z0-9_-]+/g, "[REDACTED]").replace(/((?:api[_-]?key|authorization|password|secret|access[_-]?token)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;<>]+)/gi, "$1[REDACTED]");
+  return masked !== null ? masked : OMITTED_DETAIL;
 }
 function providerHttpErrorMessage(status, raw, secrets = [], requestId) {
   const prefix = `Provider returned HTTP ${status}`;
@@ -22708,8 +22712,9 @@ var JobManager = class {
   async create(type, task, options = {}) {
     await this.initialize();
     const budgetConfig = taskBudgetSchema.parse(requestBudget.getStore() ?? {});
-    if (options.dedupeKey) {
-      const existingId = this.dedupeJobs.get(options.dedupeKey);
+    const effectiveDedupeKey = options.dedupeKey ? `${options.dedupeKey}\0${JSON.stringify(budgetConfig)}` : void 0;
+    if (effectiveDedupeKey) {
+      const existingId = this.dedupeJobs.get(effectiveDedupeKey);
       const existing = existingId ? this.jobs.get(existingId) : void 0;
       if (existing && ["queued", "running"].includes(existing.status) && !this.controllers.get(existing.id)?.signal.aborted) {
         return structuredClone(existing);
@@ -22731,7 +22736,7 @@ var JobManager = class {
     const allowDegradedDispatch = persistenceTarget?.degraded === true && (type === "system-diagnostics" || type === "system-repair");
     this.jobs.set(job.id, job);
     this.controllers.set(job.id, controller);
-    if (options.dedupeKey) this.dedupeJobs.set(options.dedupeKey, job.id);
+    if (effectiveDedupeKey) this.dedupeJobs.set(effectiveDedupeKey, job.id);
     await this.persistOrDegrade();
     const lane = options.lane ?? "background";
     this.queues[lane].push({
@@ -22741,7 +22746,7 @@ var JobManager = class {
       lane,
       ...persistenceTarget ? { persistenceTarget } : {},
       allowDegradedDispatch,
-      ...options.dedupeKey ? { dedupeKey: options.dedupeKey } : {}
+      ...effectiveDedupeKey ? { dedupeKey: effectiveDedupeKey } : {}
     });
     this.drain(lane);
     return structuredClone(job);
@@ -23196,6 +23201,7 @@ async function runEndpointChain(options) {
       }
       ambiguousAttempt ??= attempt;
       if (options.signal) recordAmbiguousProviderOutcome(options.signal, error62.message);
+      if (options.signal?.aborted) break;
       if (options.policy === "always") continue;
       const nextEndpoint = endpoints[index + 1];
       if (options.policy === "confirm_ambiguous") {
@@ -23356,6 +23362,31 @@ function combineAbortSignals(signals) {
 }
 
 // src/server/providers/openai-compatible.ts
+function hasReportedCompletionUsage(usage) {
+  if (!usage || typeof usage !== "object") return false;
+  const output2 = usage.completion_tokens ?? usage.output_tokens;
+  return typeof output2 === "number" && Number.isFinite(output2) && output2 > 0;
+}
+function formatProviderErrorPayload(errorValue, secrets) {
+  const parts = [];
+  if (typeof errorValue === "string") {
+    parts.push(errorValue);
+  } else if (errorValue && typeof errorValue === "object" && !Array.isArray(errorValue)) {
+    const record2 = errorValue;
+    for (const key of ["message", "code", "type", "param"]) {
+      const value = record2[key];
+      if (typeof value === "string" || typeof value === "number") parts.push(String(value));
+    }
+  }
+  const raw = parts.join(" \xB7 ").trim() || (() => {
+    try {
+      return JSON.stringify(errorValue);
+    } catch {
+      return String(errorValue);
+    }
+  })();
+  return redactSecretText(raw, secrets).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 500) || "Unknown provider error";
+}
 var ProviderCallError = class extends RetrievalProviderError {
   constructor(message, status, retryable, ambiguous = false) {
     super(message, { ambiguous, status, retryable, code: status === 200 ? "INVALID_PROVIDER_RESPONSE" : `PROVIDER_HTTP_${status}` });
@@ -23434,7 +23465,8 @@ async function requestModelCatalog(options) {
       return parseModelCatalog(JSON.parse(raw));
     } catch (error62) {
       if (error62 instanceof ProviderCallError) throw error62;
-      throw new ProviderCallError(`Provider returned an invalid model list: ${error62 instanceof Error ? error62.message : String(error62)}`, 200, false);
+      const detail = redactSecretText(error62 instanceof Error ? error62.message : String(error62), [options.config.apiKey ?? ""]).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300);
+      throw new ProviderCallError(`Provider returned an invalid model list: ${detail}`, 200, false);
     }
   } catch (error62) {
     if (options.signal.aborted) throw options.signal.reason ?? error62;
@@ -23458,7 +23490,7 @@ function rejectTruncatedCompletion(finishReason) {
     );
   }
 }
-function parseEventLine(line) {
+function parseEventLine(line, secrets) {
   const trimmed = line.trim();
   if (!trimmed.startsWith("data:")) return { content: "", done: false };
   const data = trimmed.slice(5).trim();
@@ -23468,7 +23500,16 @@ function parseEventLine(line) {
   try {
     payload = JSON.parse(data);
   } catch {
-    throw new Error(`Provider stream event is not valid JSON: ${data.slice(0, 200)}`);
+    const preview = redactSecretText(data, secrets).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 200);
+    throw new Error(`Provider stream event is not valid JSON: ${preview}`);
+  }
+  if (payload && typeof payload === "object" && payload.error !== void 0 && payload.error !== null && payload.error !== false) {
+    return {
+      content: "",
+      done: false,
+      usage: payload.usage,
+      error: formatProviderErrorPayload(payload.error, secrets)
+    };
   }
   return {
     usage: payload.usage,
@@ -23477,19 +23518,30 @@ function parseEventLine(line) {
     done: false
   };
 }
-async function readJsonContent(response, allowTruncated = false) {
+async function readJsonContent(response, allowTruncated = false, secrets = []) {
   const raw = await readResponseTextLimited(response);
   try {
     const payload = JSON.parse(raw);
     activeTaskBudget.getStore()?.record(payload);
+    if (payload && typeof payload === "object" && payload.error !== void 0 && payload.error !== null && payload.error !== false) {
+      const detail = formatProviderErrorPayload(payload.error, secrets);
+      if (hasReportedCompletionUsage(payload.usage)) {
+        throw new RetrievalProviderError(
+          `Provider returned an error payload after generation started: ${detail}`,
+          { ambiguous: true, status: response.status, code: "PROVIDER_ERROR_PAYLOAD" }
+        );
+      }
+      throw new ProviderCallError(`Provider returned an error payload: ${detail}`, 200, false);
+    }
     if (!allowTruncated) rejectTruncatedCompletion(payload.choices?.[0]?.finish_reason);
     const content = extractContent(payload);
     if (!content.trim()) throw new Error("Provider returned no structured content.");
     return content;
   } catch (error62) {
-    if (error62 instanceof ProviderCallError) throw error62;
+    if (error62 instanceof RetrievalProviderError) throw error62;
+    const detail = redactSecretText(error62 instanceof Error ? error62.message : String(error62), secrets).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300);
     throw new ProviderCallError(
-      `Provider returned invalid JSON completion data: ${error62 instanceof Error ? error62.message : String(error62)}`,
+      `Provider returned invalid JSON completion data: ${detail}`,
       200,
       false
     );
@@ -23515,19 +23567,25 @@ async function requestStructuredCompletion(options) {
     messages
   };
   if (config2.jsonMode) body.response_format = { type: "json_object" };
+  const secrets = [config2.apiKey ?? ""];
   let response;
+  let dispatched = false;
   try {
+    if (signal.aborted) throw signal.reason ?? new Error("Provider request was cancelled.");
     response = await requestProvider(endpoint, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
-      signal: combined.signal
+      signal: combined.signal,
+      onDispatched: () => {
+        dispatched = true;
+      }
     }, {
       allowPrivateNetwork: config2.allowPrivateNetwork === true
     });
     if (!response.ok) {
       const raw = await readResponseTextTruncated(response, MAX_PROVIDER_ERROR_BYTES);
-      const message = providerHttpErrorMessage(response.status, raw, [config2.apiKey ?? ""], response.headers.get("x-request-id"));
+      const message = providerHttpErrorMessage(response.status, raw, secrets, response.headers.get("x-request-id"));
       if (response.status === 504) {
         throw new RetrievalProviderError(
           `${message} The request may still have completed and been billed.`,
@@ -23543,7 +23601,7 @@ async function requestStructuredCompletion(options) {
     options.onResponse?.();
     const contentType = response.headers.get("content-type") ?? "";
     if (!config2.streaming || contentType.includes("application/json")) {
-      return await readJsonContent(response, options.allowTruncated === true);
+      return await readJsonContent(response, options.allowTruncated === true, secrets);
     }
     if (!response.body) throw new Error("Provider returned an empty response body.");
     const reader = response.body.getReader();
@@ -23554,6 +23612,17 @@ async function requestStructuredCompletion(options) {
     let completed = false;
     let usage;
     let finishReason;
+    const throwStreamError = (errorDetail, eventUsage) => {
+      const effectiveUsage = eventUsage ?? usage;
+      if (effectiveUsage) activeTaskBudget.getStore()?.record({ usage: effectiveUsage });
+      if (content.length > 0 || hasReportedCompletionUsage(effectiveUsage)) {
+        throw new RetrievalProviderError(
+          `Provider stream reported an error after generation started: ${errorDetail}`,
+          { ambiguous: true, status: response.status, code: "PROVIDER_STREAM_ERROR" }
+        );
+      }
+      throw new ProviderCallError(`Provider stream reported an error: ${errorDetail}`, 200, false);
+    };
     try {
       while (!completed) {
         const { value, done } = await reader.read();
@@ -23567,7 +23636,8 @@ async function requestStructuredCompletion(options) {
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() ?? "";
         for (const line of lines) {
-          const event = parseEventLine(line);
+          const event = parseEventLine(line, secrets);
+          if (event.error) throwStreamError(event.error, event.usage);
           usage = event.usage ?? usage;
           finishReason = event.finishReason || finishReason;
           content += event.content;
@@ -23581,7 +23651,8 @@ async function requestStructuredCompletion(options) {
         if (done) break;
       }
       if (!completed && buffer.trim()) {
-        const event = parseEventLine(buffer);
+        const event = parseEventLine(buffer, secrets);
+        if (event.error) throwStreamError(event.error, event.usage);
         usage = event.usage ?? usage;
         finishReason = event.finishReason || finishReason;
         content += event.content;
@@ -23610,7 +23681,16 @@ async function requestStructuredCompletion(options) {
     }
     return content;
   } catch (error62) {
-    if (signal.aborted) throw signal.reason ?? error62;
+    if (signal.aborted) {
+      if (dispatched && signal.reason instanceof TaskBudgetExceededError) {
+        recordAmbiguousProviderOutcome(signal, signal.reason.message);
+        throw new RetrievalProviderError(signal.reason.message, {
+          ambiguous: true,
+          code: "TASK_BUDGET_EXCEEDED"
+        });
+      }
+      throw signal.reason ?? error62;
+    }
     if (error62 instanceof TaskBudgetExceededError) throw error62;
     if (error62 instanceof RetrievalProviderError) throw error62;
     if (error62 instanceof ProviderUrlPolicyError) {
@@ -23645,7 +23725,7 @@ async function requestStructuredCompletion(options) {
         { ambiguous: false, retryable: true, code }
       );
     }
-    const detail = error62 instanceof Error ? error62.message : String(error62);
+    const detail = redactSecretText(error62 instanceof Error ? error62.message : String(error62), secrets).replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300);
     throw new RetrievalProviderError(
       `${response ? "The provider response ended" : "The provider connection ended"} before a complete result was decoded${detail ? `: ${detail}` : "."}`,
       {
@@ -23694,7 +23774,9 @@ async function providerJson(options) {
   }, options.endpoint.timeoutMs);
   const combined = combineAbortSignals([options.signal, timeoutController.signal]);
   let response;
+  let dispatched = false;
   try {
+    if (options.signal.aborted) throw options.signal.reason ?? new Error("Provider request was cancelled.");
     response = await requestProvider(options.url, {
       method: "POST",
       signal: combined.signal,
@@ -23702,7 +23784,10 @@ async function providerJson(options) {
         "Content-Type": "application/json",
         ...options.endpoint.apiKey ? { Authorization: `Bearer ${options.endpoint.apiKey}` } : {}
       },
-      body: JSON.stringify(options.body)
+      body: JSON.stringify(options.body),
+      onDispatched: () => {
+        dispatched = true;
+      }
     }, {
       allowPrivateNetwork: options.endpoint.allowPrivateNetwork === true
     });
@@ -23720,8 +23805,17 @@ async function providerJson(options) {
       });
     }
   } catch (error62) {
+    if (options.signal.aborted) {
+      if (dispatched && options.signal.reason instanceof TaskBudgetExceededError) {
+        recordAmbiguousProviderOutcome(options.signal, options.signal.reason.message);
+        throw new RetrievalProviderError(options.signal.reason.message, {
+          ambiguous: true,
+          code: "TASK_BUDGET_EXCEEDED"
+        });
+      }
+      throw options.signal.reason ?? error62;
+    }
     if (error62 instanceof TaskBudgetExceededError) throw error62;
-    if (options.signal.aborted) throw options.signal.reason ?? error62;
     if (error62 instanceof RetrievalProviderError) throw error62;
     if (error62 instanceof ProviderUrlPolicyError) {
       throw new RetrievalProviderError(error62.message, {
@@ -23826,9 +23920,24 @@ async function requestRerank(options) {
   try {
     const payload = response;
     if (!Array.isArray(payload.results)) throw new Error("Rerank response has no results array.");
+    const parseStrictIndex = (value) => {
+      if (typeof value === "number") return Number.isInteger(value) ? value : Number.NaN;
+      if (typeof value === "string" && /^\d+$/.test(value.trim())) return Number(value.trim());
+      return Number.NaN;
+    };
+    const parseStrictScore = (value) => {
+      if (typeof value === "number") return Number.isFinite(value) ? value : Number.NaN;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!trimmed) return Number.NaN;
+        const parsed = Number(trimmed);
+        return Number.isFinite(parsed) ? parsed : Number.NaN;
+      }
+      return Number.NaN;
+    };
     const results = payload.results.map((item) => ({
-      index: Number(item.index),
-      relevanceScore: Number(item.relevance_score ?? item.score)
+      index: parseStrictIndex(item?.index),
+      relevanceScore: parseStrictScore(item?.relevance_score ?? item?.score)
     }));
     const indices = results.map((item) => item.index);
     if (results.some((item) => !Number.isInteger(item.index) || item.index < 0 || item.index >= options.documents.length || !Number.isFinite(item.relevanceScore)) || new Set(indices).size !== indices.length) {
@@ -23921,6 +24030,7 @@ var RetrievalService = class {
         [...new Set(request.documents.map((document) => document.collectionId))],
         request.embeddingGroup
       );
+      await this.store.validateUpsertInputs(request.documents);
     }
     context.report(0.03, "Removing obsolete documents");
     const deleted = await this.deleteDocuments(request.deleteDocumentIds);
@@ -24630,25 +24740,23 @@ function storedMetadata(row) {
   }
   return parsed;
 }
-function cjkNgrams(value) {
+function addCjkNgrams(value, target) {
   const compact = value.replace(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, "");
   const characters = [...compact];
-  const grams = [];
   for (const size of [2, 3]) {
     for (let index = 0; index + size <= characters.length; index += 1) {
-      grams.push(characters.slice(index, index + size).join(""));
+      target.add(characters.slice(index, index + size).join(""));
     }
   }
-  return grams;
 }
 function lexicalText(value) {
-  const tokens = [];
+  const tokens = /* @__PURE__ */ new Set();
   for (const segment of WORD_SEGMENTER.segment(value.normalize("NFKC"))) {
     const token = segment.segment.trim().toLocaleLowerCase();
-    if (token && (segment.isWordLike || /[\p{L}\p{N}]/u.test(token))) tokens.push(token);
+    if (token && (segment.isWordLike || /[\p{L}\p{N}]/u.test(token))) tokens.add(token);
   }
-  tokens.push(...cjkNgrams(value));
-  return [...new Set(tokens)].join(" ");
+  addCjkNgrams(value, tokens);
+  return [...tokens].join(" ");
 }
 function toDocument(row) {
   return {
@@ -24753,19 +24861,26 @@ var RetrievalStore = class {
       return true;
     });
   }
+  deriveDocumentId(input2) {
+    return input2.documentId ?? `doc_${hash2(`${input2.collectionId}\0${input2.sourceType}\0${input2.sourceId}`).slice(0, 48)}`;
+  }
+  async validateUpsertInputs(inputs) {
+    const manifest = await this.readManifest();
+    const knownCollections = new Set(manifest.collections.map((collection) => collection.id));
+    for (const input2 of inputs) {
+      if (!knownCollections.has(input2.collectionId)) {
+        throw Object.assign(new Error(`Unknown retrieval collection: ${input2.collectionId}`), { statusCode: 404 });
+      }
+    }
+    const ids = inputs.map((input2) => this.deriveDocumentId(input2));
+    if (new Set(ids).size !== ids.length) {
+      throw Object.assign(new Error("A document batch contains duplicate identities."), { statusCode: 400 });
+    }
+    return ids;
+  }
   async prepareUpsert(inputs) {
     return this.serialize(async () => {
-      const manifest = await this.readManifest();
-      const knownCollections = new Set(manifest.collections.map((collection) => collection.id));
-      for (const input2 of inputs) {
-        if (!knownCollections.has(input2.collectionId)) {
-          throw Object.assign(new Error(`Unknown retrieval collection: ${input2.collectionId}`), { statusCode: 404 });
-        }
-      }
-      const ids = inputs.map((input2) => input2.documentId ?? `doc_${hash2(`${input2.collectionId}\0${input2.sourceType}\0${input2.sourceId}`).slice(0, 48)}`);
-      if (new Set(ids).size !== ids.length) {
-        throw Object.assign(new Error("A document batch contains duplicate identities."), { statusCode: 400 });
-      }
+      const ids = await this.validateUpsertInputs(inputs);
       const existing = /* @__PURE__ */ new Map();
       for (const row of await this.documentRows(ids)) {
         const id = String(row.document_id);
@@ -25047,6 +25162,7 @@ var RetrievalStore = class {
     const manifest = await this.readManifest();
     this.connection = await lancedb.connect(this.databaseDirectory);
     const tables = await this.connection.tableNames();
+    let table;
     if (!tables.includes(DOCUMENT_TABLE)) {
       const sentinel = {
         document_id: "schema_sentinel",
@@ -25062,7 +25178,13 @@ var RetrievalStore = class {
         created_at: (/* @__PURE__ */ new Date(0)).toISOString(),
         updated_at: (/* @__PURE__ */ new Date(0)).toISOString()
       };
-      const table = await this.connection.createTable(DOCUMENT_TABLE, [sentinel]);
+      table = await this.connection.createTable(DOCUMENT_TABLE, [sentinel]);
+    } else {
+      table = await this.connection.openTable(DOCUMENT_TABLE);
+    }
+    const indices = await table.listIndices();
+    const hasIndex = (column) => indices.some((item) => item.columns.includes(column));
+    if (!hasIndex("search_text")) {
       await table.createIndex("search_text", {
         config: lancedb.Index.fts({
           baseTokenizer: "simple",
@@ -25072,10 +25194,14 @@ var RetrievalStore = class {
           lowercase: true
         })
       });
-      await table.createIndex("document_id", { config: lancedb.Index.btree() });
-      await table.createIndex("collection_id", { config: lancedb.Index.btree() });
-      await table.delete("document_id = 'schema_sentinel'");
     }
+    if (!hasIndex("document_id")) {
+      await table.createIndex("document_id", { config: lancedb.Index.btree() });
+    }
+    if (!hasIndex("collection_id")) {
+      await table.createIndex("collection_id", { config: lancedb.Index.btree() });
+    }
+    await table.delete("document_id = 'schema_sentinel' AND collection_id = 'schema_sentinel' AND source_type = 'schema'");
     await this.migrateVectorSourceIds(manifest, lancedb);
   }
   async migrateVectorSourceIds(manifest, lancedb) {
@@ -25392,28 +25518,38 @@ var CredentialStore = class {
     return structuredClone(await this.loadPromise);
   }
   async readFromDisk() {
+    let raw;
     try {
-      const parsed = JSON.parse(await (0, import_promises4.readFile)(this.filePath, "utf8"));
-      if (parsed.formatVersion !== 1 || !Array.isArray(parsed.credentials)) {
-        throw new Error("Invalid credential store format.");
-      }
-      return {
-        formatVersion: 1,
-        credentials: parsed.credentials.map((credential) => {
-          const record2 = credential;
-          credentialMetadataSchema.parse(publicMetadata(record2));
-          if (typeof record2.secret !== "string" || record2.secret.length === 0) {
-            throw new Error("Invalid credential secret.");
-          }
-          return record2;
-        })
-      };
+      raw = await (0, import_promises4.readFile)(this.filePath, "utf8");
     } catch (error62) {
       if (error62.code === "ENOENT") {
         return { formatVersion: 1, credentials: [] };
       }
       throw error62;
     }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error62) {
+      if (error62 instanceof SyntaxError) {
+        throw new Error("Credential store file is not valid JSON.");
+      }
+      throw error62;
+    }
+    if (!parsed || typeof parsed !== "object" || parsed.formatVersion !== 1 || !Array.isArray(parsed.credentials)) {
+      throw new Error("Invalid credential store format.");
+    }
+    return {
+      formatVersion: 1,
+      credentials: parsed.credentials.map((credential) => {
+        const record2 = credential;
+        credentialMetadataSchema.parse(publicMetadata(record2));
+        if (typeof record2.secret !== "string" || record2.secret.length === 0) {
+          throw new Error("Invalid credential secret.");
+        }
+        return record2;
+      })
+    };
   }
   async write(file2) {
     const usageSnapshot = new Map(this.pendingLastUsedAt);
@@ -26217,42 +26353,47 @@ async function evaluateExtractionOperations(rawOperations, options) {
         const detailNote = !manual && options.contextPolicy?.enabled && !selectedIds.has(nameCollision.id) ? "\uFF0C\u4E14\u8BE5\u6761\u76EE\u672A\u5165\u9009\u672C\u6279\u5199\u8868\u8BE6\u60C5" : "";
         throw new Error(`\u540D\u79F0\u6216\u5DF2\u58F0\u660E\u522B\u540D\u5DF2\u5B58\u5728\uFF1A${name}\u3002\u8BF7\u6838\u5BF9\u8EAB\u4EFD\uFF0C\u672A\u81EA\u52A8\u5408\u5E76\u5B9E\u4F53\uFF08\u51B2\u7A81\u6761\u76EE\uFF1A\u201C${nameCollision.dataName}\u201D${detailNote}\uFF09\u3002`);
       }
-      const aliasesToCheck = (() => {
-        if (effective.action === "add") {
-          const preview = {
-            ...effective.aliases ? { aliases: effective.aliases } : {},
-            id: "",
-            typeId: effective.typeId,
-            dataName: effective.dataName,
-            keywords: effective.keywords,
-            status: effective.status,
-            values: effective.values,
-            enabled: true,
-            source: { kind: "extraction", messageIds: [] },
-            revision: 1,
-            createdAt: "",
-            updatedAt: ""
-          };
-          return declaredAliases(preview, options.types, options.businessRegex);
-        }
-        if (effective.action === "update") {
-          if (!existingRow) return effective.changes.aliases ?? [];
-          const previousSet = new Set(
-            declaredAliases(existingRow, options.types, options.businessRegex).map((item) => item.trim().toLocaleLowerCase())
-          );
+      let aliasesToCheck;
+      if (effective.action === "add") {
+        const preview = {
+          ...effective.aliases ? { aliases: effective.aliases } : {},
+          id: "__preview_add__",
+          typeId: effective.typeId,
+          dataName: effective.dataName,
+          keywords: effective.keywords,
+          status: effective.status,
+          values: effective.values,
+          enabled: true,
+          source: { kind: "extraction", messageIds: [] },
+          revision: 1,
+          createdAt: "",
+          updatedAt: ""
+        };
+        const computed = await options.computeAliases([preview]);
+        options.signal?.throwIfAborted();
+        aliasesToCheck = computed[preview.id] ?? [];
+      } else if (effective.action === "update") {
+        if (!existingRow) {
+          aliasesToCheck = effective.changes.aliases ?? [];
+        } else {
+          const previousAliases = Object.hasOwn(aliasIndex, existingRow.id) ? aliasIndex[existingRow.id] ?? [] : (await options.computeAliases([existingRow]))[existingRow.id] ?? [];
+          options.signal?.throwIfAborted();
+          const previousSet = new Set(previousAliases.map((item) => item.trim().toLocaleLowerCase()));
           const mergedPreview = {
             ...existingRow,
+            id: "__preview_update__",
             ...effective.changes.aliases ? { aliases: effective.changes.aliases } : {},
             values: { ...existingRow.values, ...effective.changes.values ?? {} }
           };
           const explicitSet = new Set((effective.changes.aliases ?? []).map((item) => item.trim().toLocaleLowerCase()));
-          return declaredAliases(mergedPreview, options.types, options.businessRegex).filter((alias) => {
+          const mergedAliases = (await options.computeAliases([mergedPreview]))[mergedPreview.id] ?? [];
+          options.signal?.throwIfAborted();
+          aliasesToCheck = mergedAliases.filter((alias) => {
             const normalized = alias.trim().toLocaleLowerCase();
             return explicitSet.has(normalized) || !previousSet.has(normalized);
           });
         }
-        return void 0;
-      })();
+      }
       const aliasCollision = aliasesToCheck?.map((alias) => extractionNameCollision(
         identityRows,
         options.types,
