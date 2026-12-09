@@ -1,7 +1,7 @@
 {
   "service": "echoes-memory",
-  "appVersion": "4.3.6",
+  "appVersion": "4.3.7",
   "apiProtocolVersion": 3,
-  "builtAt": "2026-12-06T13:14:34.000Z",
-  "productionLockSha256": "289f466f72a04584a2eba38689308c11b7dde26015710edcb96e8b80951ac0c0"
+  "builtAt": "2026-12-09T14:02:20.000Z",
+  "productionLockSha256": "9a36052805f2f58316b19229edb522221267976edc31d28fa4809a95470fa12b"
 }

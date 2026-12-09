@@ -21591,7 +21591,7 @@ var TaskBudget = class {
 };
 
 // src/shared/build-info.ts
-var ECHOES_BUILD_INFO = { appVersion: "4.3.6", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
+var ECHOES_BUILD_INFO = { appVersion: "4.3.7", apiProtocolVersion: API_PROTOCOL_VERSION, service: "echoes-memory" };
 var ECHOES_SERVER_BUILD_INFO = ECHOES_BUILD_INFO;
 function protocolCompatible(value) {
   return value === void 0 || value === API_PROTOCOL_VERSION;
@@ -24806,12 +24806,12 @@ var RetrievalStore = class {
   manifestPath;
   async initialize() {
     if (this.connection) return;
-    if (!this.initializePromise) this.initializePromise = this.initializeInternal();
-    try {
-      await this.initializePromise;
-    } finally {
-      this.initializePromise = null;
+    if (!this.initializePromise) {
+      this.initializePromise = this.initializeInternal().finally(() => {
+        this.initializePromise = null;
+      });
     }
+    await this.initializePromise;
   }
   async listCollections() {
     await this.initialize();
@@ -25160,8 +25160,8 @@ var RetrievalStore = class {
     await (0, import_promises3.mkdir)(this.databaseDirectory, { recursive: true });
     const lancedb = await loadLanceDb();
     const manifest = await this.readManifest();
-    this.connection = await lancedb.connect(this.databaseDirectory);
-    const tables = await this.connection.tableNames();
+    const connection = await lancedb.connect(this.databaseDirectory);
+    const tables = await connection.tableNames();
     let table;
     if (!tables.includes(DOCUMENT_TABLE)) {
       const sentinel = {
@@ -25178,9 +25178,9 @@ var RetrievalStore = class {
         created_at: (/* @__PURE__ */ new Date(0)).toISOString(),
         updated_at: (/* @__PURE__ */ new Date(0)).toISOString()
       };
-      table = await this.connection.createTable(DOCUMENT_TABLE, [sentinel]);
+      table = await connection.createTable(DOCUMENT_TABLE, [sentinel]);
     } else {
-      table = await this.connection.openTable(DOCUMENT_TABLE);
+      table = await connection.openTable(DOCUMENT_TABLE);
     }
     const indices = await table.listIndices();
     const hasIndex = (column) => indices.some((item) => item.columns.includes(column));
@@ -25202,15 +25202,16 @@ var RetrievalStore = class {
       await table.createIndex("collection_id", { config: lancedb.Index.btree() });
     }
     await table.delete("document_id = 'schema_sentinel' AND collection_id = 'schema_sentinel' AND source_type = 'schema'");
-    await this.migrateVectorSourceIds(manifest, lancedb);
+    await this.migrateVectorSourceIds(connection, manifest, lancedb);
+    this.connection = connection;
   }
-  async migrateVectorSourceIds(manifest, lancedb) {
-    const tableNames = new Set(await this.connection.tableNames());
-    const documents = await this.connection.openTable(DOCUMENT_TABLE);
+  async migrateVectorSourceIds(connection, manifest, lancedb) {
+    const tableNames = new Set(await connection.tableNames());
+    const documents = await connection.openTable(DOCUMENT_TABLE);
     for (const spaceId of new Set(manifest.collections.map((collection) => collection.embeddingSpaceId))) {
       const name = vectorTableName(spaceId);
       if (!tableNames.has(name)) continue;
-      const vectors = await this.connection.openTable(name);
+      const vectors = await connection.openTable(name);
       const schema = await vectors.schema();
       if (!schema.fields.some((field) => field.name === "source_id")) {
         await vectors.addColumns([{ name: "source_id", valueSql: "''" }]);
@@ -26409,6 +26410,8 @@ async function evaluateExtractionOperations(rawOperations, options) {
       operations.push(effective);
       reviewItems.push({ index: opIndex, state: "valid", operation: effective });
     } catch (error62) {
+      options.signal?.throwIfAborted();
+      if (error62 instanceof Error && error62.name === "AbortError") throw error62;
       const reason = error62 instanceof Error ? error62.message : String(error62);
       rejectedOperations.push({ index: opIndex, operation, reason });
       reviewItems.push({ index: opIndex, state: "rejected", operation, reason });
